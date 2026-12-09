@@ -1,0 +1,12 @@
+- name: Linux servers
+  hosts: linux
+  become: true
+  roles:
+    - baseline
+    - node_exporter
+
+- name: Web app server
+  hosts: app
+  become: true
+  roles:
+    - nginx_app

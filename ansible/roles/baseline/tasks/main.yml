@@ -1,0 +1,36 @@
+- name: Install time sync, automatic security updates and SSH
+  ansible.builtin.apt:
+    name:
+      - chrony
+      - unattended-upgrades
+      - openssh-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Turn on daily security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Refuse root logins over SSH
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-lab.conf
+    content: |
+      PermitRootLogin no
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ssh
+
+- name: Keep time in sync, since Kerberos fails beyond 5 minutes of skew
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+  when: lab_manage_services | bool

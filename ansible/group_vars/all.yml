@@ -1,0 +1,2 @@
+# Off only in the container test, which has no systemd to start services
+lab_manage_services: true
