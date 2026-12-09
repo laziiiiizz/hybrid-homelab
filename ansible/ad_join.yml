@@ -1,0 +1,5 @@
+- name: Join Linux servers to Active Directory
+  hosts: "{{ ad_join_hosts | default('linux') }}"
+  become: true
+  roles:
+    - ad_join

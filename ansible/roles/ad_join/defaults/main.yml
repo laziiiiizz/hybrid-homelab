@@ -1,0 +1,7 @@
+ad_join_domain: corp.lab
+ad_join_user: labadmin
+# Read at run time so the password never lands in the repo or inventory
+ad_join_password: "{{ lookup('ansible.builtin.env', 'AD_JOIN_PASSWORD') }}"
+# Only these AD groups may log in; everyone else in the domain is denied
+ad_join_login_groups:
+  - domain admins
