@@ -1,0 +1,104 @@
+# Hybrid Enterprise Homelab
+
+When someone leaves a company, the first question an auditor asks is simple: did they lose access everywhere? With Windows and Linux servers that each keep their own local accounts, the honest answer is often "we think so". Somebody has to remember every server, and one forgotten account is a finding.
+
+This repo builds a small company's servers the way a bank would want them: one directory that every server trusts, logins limited to the groups that need them, no server reachable from the internet except through one locked-down door, and the whole thing rebuilt from code so nothing depends on someone's memory.
+
+It runs in Azure and is destroyed at the end of each session.
+
+## What it does
+
+- **Builds the network and servers from code.** Terraform creates a private network, a Windows Server 2025 domain controller and an Ubuntu 24.04 server in Azure.
+- **Creates the domain by itself.** `ad/Install-LabForest.ps1` runs on the new server through Azure run-command and promotes it to the first domain controller of `corp.lab`. If it is already a domain controller, the script does nothing.
+- **Joins Linux to the domain.** The Ansible role `ad_join` joins the Ubuntu server with realmd and SSSD, then denies every domain login except the `Domain Admins` group.
+- **Keeps the doors shut.** The domain controller has no public IP. The Linux server accepts SSH only from one admin address and only with a key. RDP is never opened to the internet; Terraform outputs an SSH tunnel command for it.
+- **Protects the data at rest.** Both servers use encryption at host, Secure Boot and a virtual TPM.
+- **Can't quietly run up a bill.** Both servers shut down every night at 22:00 Eastern, and a $20 monthly budget emails at 50% and 90% spent and when the forecast passes 100%. The budget lives in its own Terraform folder, so destroying the lab never removes its alarm.
+- **Matches people to accounts.** `ad/Sync-LabDirectory.ps1` builds OUs, groups and accounts from the HR feed the [identity governance lab](https://github.com/laziiiiizz/identity-governance-lab) uses, so both labs share the same 50 fake people. Leavers are disabled and moved to `Corp/Disabled`, and accounts with no HR record are switched off.
+
+## How it flows
+
+```
+azure/guardrails  -> $20 budget with email alerts (applied once, kept)
+azure             -> network, firewall rule, DC01 (no public IP), LNX01 (SSH from one IP)
+                  -> run-command on DC01: install AD DS, create corp.lab, reboot
+second apply      -> network DNS points at DC01 (use_dc_dns = true)
+ansible ad_join   -> LNX01 joins corp.lab, only Domain Admins may log in
+end of session    -> terraform destroy (nightly shutdown is the safety net)
+```
+
+## Tests
+
+CI runs all of these on every push.
+
+- **Terraform.** 11 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that the only inbound rule is SSH from the admin address, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
+- **Static checks.** tflint with the Azure rules, and Checkov twice: with the defaults and with DNS pointed at the domain controller. The 3 Checkov skips carry their reason in the code: the domain controller is managed through run-command, the Linux server is the one jump host, and one domain controller is the only DNS server.
+- **PowerShell.** Pester tests cover `Install-LabForest.ps1` and the directory sync, and PSScriptAnalyzer must report nothing.
+- **Alerts.** The alert rules (host down, disk over 85%, a stopped domain controller service) are tested with `promtool`, including the cases that must not fire.
+- **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
+
+## Known limits
+
+- Pointing the network's DNS at the domain controller is a second apply after promotion, so a rebuild is two applies, not one.
+- The domain controller is the only DNS server once `use_dc_dns = true`, so if it is down, the Linux server can't resolve anything. Azure DNS as a second server would answer AD lookups wrongly, and a second domain controller doubles the Windows cost.
+- There is no reverse DNS zone in AD.
+- Terraform state stays on the admin's machine and holds the generated passwords. It is git-ignored.
+- One region (`swedencentral`), one domain controller.
+- Group Policy, monitoring on the live servers, Wazuh, backups and the link to Entra ID and Azure Arc are not built on Azure yet.
+
+## Run it
+
+You need the Azure CLI, Terraform and an SSH key.
+
+```powershell
+az login
+cd azure
+copy terraform.tfvars.example terraform.tfvars   # fill in subscription ID, your IP as /32, your public key
+
+# Once: the budget
+terraform -chdir=guardrails init
+terraform -chdir=guardrails apply   # also needs alert_email in guardrails/terraform.tfvars
+
+# Each session
+terraform init
+terraform apply                       # about 10 minutes; DC01 promotes itself and reboots
+# set use_dc_dns = true in terraform.tfvars, then
+terraform apply
+
+# Join Linux to the domain (run on LNX01 after copying the ansible folder there)
+#   AD_JOIN_PASSWORD=<terraform output -raw dc_admin_password> ansible-playbook -i localhost, -c local -e ad_join_hosts=localhost ad_join.yml
+
+terraform destroy                     # end of session
+```
+
+Tests that need no Azure account:
+
+```powershell
+terraform -chdir=azure test
+pwsh -c "Invoke-Pester tests"         # Pester 6.3.0
+
+docker run --rm -v "${PWD}/monitoring:/m:ro" -w /m/tests --entrypoint promtool prom/prometheus:v3.16.0 test rules alert.rules.test.yml
+
+docker run --rm -v "${PWD}:/repo:ro" ubuntu:24.04 bash -c `
+  "apt-get update -qq && apt-get install -y -qq python3-venv sudo && python3 -m venv /v && /v/bin/pip install -q ansible-core==2.21.7 && PATH=/v/bin:`$PATH bash /repo/tests/ansible/converge.sh"
+```
+
+## What's where
+
+| Folder | Contents |
+|---|---|
+| `azure/` | Terraform for the network, DC01, LNX01, nightly shutdown, and its tests |
+| `azure/guardrails/` | The monthly budget, kept separate so it survives a destroy |
+| `ad/` | Forest creation and the HR-driven directory sync |
+| `ansible/` | Inventory, playbooks and roles, including `ad_join` |
+| `monitoring/` | Prometheus config and alert rules with their tests |
+| `runbooks/` | Step-by-step fixes for a full disk, DNS failure and a host that is down |
+| `scripts/` | Helper scripts such as ISO download and hash check |
+| `tests/` | Pester tests and the Ansible idempotence check |
+| `.github/workflows/` | CI for the Terraform, PowerShell, alert and Ansible checks |
+
+## What it costs
+
+About $0.06 an hour while both servers run (Windows `Standard_B2als_v2` at $0.048 and Linux `Standard_B2ats_v2` at $0.0097, `swedencentral` retail prices, December 2026), plus a little for disks and the public IP. Between sessions nothing runs, and the budget is free.
+
+All users and data in this lab are fake.
