@@ -1,0 +1,132 @@
+mock_provider "azurerm" {}
+mock_provider "random" {}
+
+variables {
+  subscription_id = "00000000-0000-0000-0000-000000000000"
+  admin_cidr      = "203.0.113.7/32"
+  # Throwaway key: the provider checks it even with mocks; the private half was deleted
+  ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINY/ctTgrX0dLJzwabPrRK1sATHDzbBEbUGpTsCBncPH plan-test-only"
+}
+
+run "dc_has_no_public_ip" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for c in azurerm_network_interface.dc.ip_configuration : c.public_ip_address_id == null])
+    error_message = "The domain controller must not have a public IP."
+  }
+}
+
+run "only_ssh_from_admin_is_allowed_in" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_network_security_group.servers.security_rule) == 1
+    error_message = "The NSG must have exactly one custom inbound rule."
+  }
+
+  assert {
+    condition = alltrue([for r in azurerm_network_security_group.servers.security_rule :
+    r.destination_port_range == "22" && r.source_address_prefix == var.admin_cidr && r.access == "Allow"])
+    error_message = "The only allowed inbound rule is SSH from admin_cidr."
+  }
+}
+
+run "ssh_password_login_is_off" {
+  command = plan
+
+  assert {
+    condition     = azurerm_linux_virtual_machine.linux.disable_password_authentication
+    error_message = "Linux must accept SSH keys only."
+  }
+}
+
+run "disks_encrypted_at_host" {
+  command = plan
+
+  assert {
+    condition     = azurerm_windows_virtual_machine.dc.encryption_at_host_enabled && azurerm_linux_virtual_machine.linux.encryption_at_host_enabled
+    error_message = "Both VMs must use encryption at host."
+  }
+}
+
+run "dc_uses_platform_patching" {
+  command = plan
+
+  # Azure rejects any other patch mode for hotpatch-enabled Azure Edition images
+  assert {
+    condition     = azurerm_windows_virtual_machine.dc.patch_mode == "AutomaticByPlatform"
+    error_message = "The DC image is hotpatch-enabled and needs patch_mode AutomaticByPlatform."
+  }
+}
+
+run "dsrm_password_only_sent_protected" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for p in azurerm_virtual_machine_run_command.promote_dc.parameter : p.name != "SafeModePassword"])
+    error_message = "The DSRM password must never be a plain run-command parameter."
+  }
+
+  assert {
+    condition     = anytrue([for p in azurerm_virtual_machine_run_command.promote_dc.protected_parameter : p.name == "SafeModePassword"])
+    error_message = "The DSRM password must be sent as a protected parameter."
+  }
+
+  assert {
+    condition     = anytrue([for p in azurerm_virtual_machine_run_command.promote_dc.parameter : p.name == "NetbiosName" && p.value == "CORP"])
+    error_message = "NetBIOS name must be the first label of domain_name in upper case."
+  }
+}
+
+run "both_vms_shut_down_nightly" {
+  command = plan
+
+  assert {
+    condition     = azurerm_dev_test_global_vm_shutdown_schedule.dc.enabled && azurerm_dev_test_global_vm_shutdown_schedule.linux.enabled
+    error_message = "Both VMs need an auto-shutdown schedule."
+  }
+}
+
+run "dns_points_at_dc_only_when_asked" {
+  command = plan
+
+  variables {
+    use_dc_dns = true
+  }
+
+  assert {
+    condition     = azurerm_virtual_network.lab.dns_servers == tolist(["10.20.1.10"])
+    error_message = "With use_dc_dns the network must use the DC's static address for DNS."
+  }
+}
+
+run "rejects_region_outside_policy" {
+  command = plan
+
+  variables {
+    location = "eastus"
+  }
+
+  expect_failures = [var.location]
+}
+
+run "rejects_ssh_open_to_internet" {
+  command = plan
+
+  variables {
+    admin_cidr = "0.0.0.0/0"
+  }
+
+  expect_failures = [var.admin_cidr]
+}
+
+run "rejects_admin_cidr_without_prefix" {
+  command = plan
+
+  variables {
+    admin_cidr = "203.0.113.7"
+  }
+
+  expect_failures = [var.admin_cidr]
+}
