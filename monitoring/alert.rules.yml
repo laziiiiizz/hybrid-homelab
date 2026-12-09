@@ -1,0 +1,34 @@
+groups:
+  - name: lab
+    rules:
+      - alert: HostDown
+        expr: up{job=~"linux|windows"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} has not answered a scrape for 2 minutes"
+          runbook: runbooks/host-down.md
+
+      - alert: DiskAlmostFull
+        expr: |
+          1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} > 0.85
+          or
+          1 - windows_logical_disk_free_bytes / windows_logical_disk_size_bytes > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} disk is over 85% full"
+          runbook: runbooks/disk-full.md
+
+      # A DC that answers scrapes but has stopped AD, DNS or Kerberos breaks every logon
+      - alert: DomainControllerServiceDown
+        expr: windows_service_state{name=~"ntds|dns|kdc|netlogon", state="running"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.name }} is not running on {{ $labels.instance }}"
+          runbook: runbooks/dns-failure.md

@@ -1,0 +1,94 @@
+rule_files:
+  - ../alert.rules.yml
+
+evaluation_interval: 30s
+
+tests:
+  - name: host down fires after 2 minutes, not before
+    interval: 30s
+    input_series:
+      - series: 'up{job="linux", instance="lnx01.corp.lab:9100"}'
+        values: "1 1 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HostDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: HostDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: linux
+              instance: lnx01.corp.lab:9100
+            exp_annotations:
+              summary: "lnx01.corp.lab:9100 has not answered a scrape for 2 minutes"
+              runbook: runbooks/host-down.md
+
+  - name: Linux disk at 90% fires, 80% does not, tmpfs is ignored
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="lnx01", mountpoint="/", fstype="ext4"}'
+        values: "10x15"
+      - series: 'node_filesystem_size_bytes{instance="lnx01", mountpoint="/", fstype="ext4"}'
+        values: "100x15"
+      - series: 'node_filesystem_avail_bytes{instance="mon01", mountpoint="/", fstype="ext4"}'
+        values: "20x15"
+      - series: 'node_filesystem_size_bytes{instance="mon01", mountpoint="/", fstype="ext4"}'
+        values: "100x15"
+      - series: 'node_filesystem_avail_bytes{instance="lnx01", mountpoint="/run", fstype="tmpfs"}'
+        values: "1x15"
+      - series: 'node_filesystem_size_bytes{instance="lnx01", mountpoint="/run", fstype="tmpfs"}'
+        values: "100x15"
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: lnx01
+              mountpoint: /
+              fstype: ext4
+            exp_annotations:
+              summary: "lnx01 disk is over 85% full"
+              runbook: runbooks/disk-full.md
+
+  - name: Windows disk at 90% fires
+    interval: 1m
+    input_series:
+      - series: 'windows_logical_disk_free_bytes{instance="dc01", volume="C:"}'
+        values: "10x15"
+      - series: 'windows_logical_disk_size_bytes{instance="dc01", volume="C:"}'
+        values: "100x15"
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: dc01
+              volume: "C:"
+            exp_annotations:
+              summary: "dc01 disk is over 85% full"
+              runbook: runbooks/disk-full.md
+
+  - name: stopped DNS service on the DC fires, running services do not
+    interval: 30s
+    input_series:
+      - series: 'windows_service_state{instance="dc01", name="dns", state="running"}'
+        values: "1 0 0 0 0 0 0 0"
+      - series: 'windows_service_state{instance="dc01", name="ntds", state="running"}'
+        values: "1 1 1 1 1 1 1 1"
+      - series: 'windows_service_state{instance="dc01", name="spooler", state="running"}'
+        values: "0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DomainControllerServiceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: dc01
+              name: dns
+              state: running
+            exp_annotations:
+              summary: "dns is not running on dc01"
+              runbook: runbooks/dns-failure.md
