@@ -92,6 +92,50 @@ resource "azurerm_virtual_machine_run_command" "promote_dc" {
   }
 }
 
+# Promotion returns before its delayed reboot; this keeps the next run-command off a VM that is going down
+resource "time_sleep" "dc_reboot" {
+  create_duration = "2m"
+
+  depends_on = [azurerm_virtual_machine_run_command.promote_dc]
+}
+
+resource "azurerm_virtual_machine_run_command" "dc_dns" {
+  name               = "dns-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Set-LabDns.ps1")
+  }
+
+  parameter {
+    name  = "DomainName"
+    value = var.domain_name
+  }
+
+  parameter {
+    name  = "DcHostName"
+    value = lower(azurerm_windows_virtual_machine.dc.computer_name)
+  }
+
+  parameter {
+    name  = "DcIp"
+    value = local.dc_ip
+  }
+
+  depends_on = [time_sleep.dc_reboot]
+}
+
+# Switched only once the DC answers AD DNS; before that the DC itself needs Azure DNS
+resource "azurerm_virtual_network_dns_servers" "lab" {
+  #checkov:skip=CKV_AZURE_182:Lab has one DC; Azure DNS as a backup would break AD lookups
+  virtual_network_id = azurerm_virtual_network.lab.id
+  dns_servers        = [local.dc_ip]
+
+  depends_on = [azurerm_virtual_machine_run_command.dc_dns]
+}
+
 resource "azurerm_dev_test_global_vm_shutdown_schedule" "dc" {
   virtual_machine_id    = azurerm_windows_virtual_machine.dc.id
   location              = azurerm_resource_group.lab.location

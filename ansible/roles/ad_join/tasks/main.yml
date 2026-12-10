@@ -19,8 +19,9 @@
     update_cache: true
     cache_valid_time: 3600
 
-# Azure's reverse DNS calls the DC *.internal.cloudapp.net, a name AD doesn't know
-- name: Stop Kerberos from using reverse DNS
+# rdns off so Kerberos trusts DNS names, not reverse lookups. Written the way
+# realm join leaves it (its two keys unindented, TCP-only), so reruns change nothing
+- name: Configure Kerberos for the domain
   ansible.builtin.copy:
     dest: /etc/krb5.conf
     owner: root
@@ -28,9 +29,10 @@
     mode: "0644"
     content: |
       [libdefaults]
-        default_realm = {{ ad_join_domain | upper }}
+      default_realm = {{ ad_join_domain | upper }}
         dns_lookup_kdc = true
         rdns = false
+      udp_preference_limit = 0
 
 - name: Read current domain membership
   ansible.builtin.command: realm list

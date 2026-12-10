@@ -22,7 +22,8 @@ It runs in Azure and is destroyed at the end of each session.
 azure/guardrails  -> $20 budget with email alerts (applied once, kept)
 azure             -> network, firewall rule, DC01 (no public IP), LNX01 (SSH from one IP)
                   -> run-command on DC01: install AD DS, create corp.lab, reboot
-second apply      -> network DNS points at DC01 (use_dc_dns = true)
+                  -> run-command on DC01: wait until AD DNS answers, add the reverse zone and PTR
+                  -> network DNS points at DC01, then LNX01 is built (same apply)
 ansible ad_join   -> LNX01 joins corp.lab, only Domain Admins may log in
 end of session    -> terraform destroy (nightly shutdown is the safety net)
 ```
@@ -31,17 +32,17 @@ end of session    -> terraform destroy (nightly shutdown is the safety net)
 
 CI runs all of these on every push.
 
-- **Terraform.** 11 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that the only inbound rule is SSH from the admin address, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
-- **Static checks.** tflint with the Azure rules, and Checkov twice: with the defaults and with DNS pointed at the domain controller. The 3 Checkov skips carry their reason in the code: the domain controller is managed through run-command, the Linux server is the one jump host, and one domain controller is the only DNS server.
-- **PowerShell.** Pester tests cover `Install-LabForest.ps1` and the directory sync, and PSScriptAnalyzer must report nothing.
+- **Terraform.** 14 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that the only inbound rule is SSH from the admin address, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
+- **Build order.** CI reads the Terraform graph and fails unless the Linux server waits for DNS, DNS waits for the DNS check on the domain controller, and that check waits for promotion and the reboot. That order is what makes one apply enough.
+- **Static checks.** tflint with the Azure rules, and Checkov. The 3 Checkov skips carry their reason in the code: the domain controller is managed through run-command, the Linux server is the one jump host, and one domain controller is the only DNS server.
+- **PowerShell.** Pester tests cover `Install-LabForest.ps1`, `Set-LabDns.ps1` and the directory sync, and PSScriptAnalyzer must report nothing.
 - **Alerts.** The alert rules (host down, disk over 85%, a stopped domain controller service) are tested with `promtool`, including the cases that must not fire.
 - **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
 
 ## Known limits
 
-- Pointing the network's DNS at the domain controller is a second apply after promotion, so a rebuild is two applies, not one.
-- The domain controller is the only DNS server once `use_dc_dns = true`, so if it is down, the Linux server can't resolve anything. Azure DNS as a second server would answer AD lookups wrongly, and a second domain controller doubles the Windows cost.
-- There is no reverse DNS zone in AD.
+- The domain controller is the network's only DNS server, so if it is down, the Linux server can't resolve anything. Azure DNS as a second server would answer AD lookups wrongly, and a second domain controller doubles the Windows cost.
+- Azure sometimes has no capacity for a size (`AllocationFailed`). The Intel sizes `Standard_B2ls_v2` and `Standard_B2ts_v2` are allowed as a fallback: `terraform apply -var dc_size=Standard_B2ls_v2 -var linux_size=Standard_B2ts_v2`.
 - Terraform state stays on the admin's machine and holds the generated passwords. It is git-ignored.
 - One region (`swedencentral`), one domain controller.
 - Group Policy, monitoring on the live servers, Wazuh, backups and the link to Entra ID and Azure Arc are not built on Azure yet.
@@ -61,9 +62,7 @@ terraform -chdir=guardrails apply   # also needs alert_email in guardrails/terra
 
 # Each session
 terraform init
-terraform apply                       # about 10 minutes; DC01 promotes itself and reboots
-# set use_dc_dns = true in terraform.tfvars, then
-terraform apply
+terraform apply                       # DC01 promotes itself, then DNS and LNX01 follow
 
 # Join Linux to the domain (run on LNX01 after copying the ansible folder there)
 #   AD_JOIN_PASSWORD=<terraform output -raw dc_admin_password> ansible-playbook -i localhost, -c local -e ad_join_hosts=localhost ad_join.yml

@@ -1,5 +1,6 @@
 mock_provider "azurerm" {}
 mock_provider "random" {}
+mock_provider "time" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
@@ -88,16 +89,25 @@ run "both_vms_shut_down_nightly" {
   }
 }
 
-run "dns_points_at_dc_only_when_asked" {
+run "reverse_dns_points_at_the_dc" {
   command = plan
 
-  variables {
-    use_dc_dns = true
+  assert {
+    condition = { for p in azurerm_virtual_machine_run_command.dc_dns.parameter : p.name => p.value } == {
+      DomainName = "corp.lab"
+      DcHostName = "dc01"
+      DcIp       = "10.20.1.10"
+    }
+    error_message = "The DNS run-command must name the DC by its lower-case host name and static address."
   }
+}
+
+run "network_dns_is_the_dc" {
+  command = plan
 
   assert {
-    condition     = azurerm_virtual_network.lab.dns_servers == tolist(["10.20.1.10"])
-    error_message = "With use_dc_dns the network must use the DC's static address for DNS."
+    condition     = azurerm_virtual_network_dns_servers.lab.dns_servers == tolist(["10.20.1.10"])
+    error_message = "The network must use the DC's static address for DNS."
   }
 }
 
@@ -129,4 +139,28 @@ run "rejects_admin_cidr_without_prefix" {
   }
 
   expect_failures = [var.admin_cidr]
+}
+
+# Fallback when the AMD pool is out of capacity, as seen in swedencentral
+run "accepts_intel_dc_size" {
+  command = plan
+
+  variables {
+    dc_size = "Standard_B2ls_v2"
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine.dc.size == "Standard_B2ls_v2"
+    error_message = "Standard_B2ls_v2 is a 2-vCPU B v2 size and must be allowed for the DC."
+  }
+}
+
+run "rejects_dc_size_over_quota" {
+  command = plan
+
+  variables {
+    dc_size = "Standard_B4ls_v2"
+  }
+
+  expect_failures = [var.dc_size]
 }

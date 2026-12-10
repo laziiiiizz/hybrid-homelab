@@ -17,12 +17,10 @@ resource "azurerm_resource_group" "lab" {
 }
 
 resource "azurerm_virtual_network" "lab" {
-  #checkov:skip=CKV_AZURE_182:Lab has one DC; Azure DNS as a backup would break AD lookups
   name                = "vnet-homelab"
   location            = azurerm_resource_group.lab.location
   resource_group_name = azurerm_resource_group.lab.name
   address_space       = [var.address_space]
-  dns_servers         = var.use_dc_dns ? [local.dc_ip] : []
   tags                = local.tags
 }
 

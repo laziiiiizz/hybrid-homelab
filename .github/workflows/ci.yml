@@ -78,6 +78,17 @@ jobs:
             tf "$dir" validate
           done
           tf azure test
+      # One apply only works if Linux waits for DNS, and DNS waits until the DC answers it
+      - name: Build order
+        run: |
+          graph=$(docker run --rm -v "$PWD:/w" -w /w/azure "$TF" graph)
+          for edge in \
+            '"azurerm_linux_virtual_machine.linux" -> "azurerm_virtual_network_dns_servers.lab"' \
+            '"azurerm_virtual_network_dns_servers.lab" -> "azurerm_virtual_machine_run_command.dc_dns"' \
+            '"azurerm_virtual_machine_run_command.dc_dns" -> "time_sleep.dc_reboot"' \
+            '"time_sleep.dc_reboot" -> "azurerm_virtual_machine_run_command.promote_dc"'; do
+            grep -qF "$edge" <<< "$graph" || { echo "missing: $edge"; exit 1; }
+          done
       # Token only stops GitHub rate-limiting the plugin download
       - name: Lint with the Azure rules
         env:
@@ -87,9 +98,5 @@ jobs:
           tflint azure --init
           tflint azure
           tflint azure/guardrails
-      # Scan twice: defaults, then DNS pointed at the DC
       - name: Security scan
-        run: |
-          checkov() { docker run --rm -v "$PWD:/w:ro" "$CHECKOV" -d /w/azure --framework terraform --compact --quiet "$@"; }
-          checkov
-          checkov --var-file /w/azure/tests/dc-dns.tfvars
+        run: docker run --rm -v "$PWD:/w:ro" "$CHECKOV" -d /w/azure --framework terraform --compact --quiet

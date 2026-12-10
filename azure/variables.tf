@@ -53,7 +53,7 @@ variable "dc_size" {
 
   validation {
     # 2-vCPU sizes keep both VMs under the 6-vCPU regional quota
-    condition     = contains(["Standard_B2als_v2", "Standard_B2as_v2", "Standard_B2s_v2"], var.dc_size)
+    condition     = contains(["Standard_B2als_v2", "Standard_B2ls_v2", "Standard_B2as_v2", "Standard_B2s_v2"], var.dc_size)
     error_message = "dc_size must be a 2-vCPU B v2 size."
   }
 }
@@ -78,12 +78,6 @@ variable "domain_name" {
     condition     = can(regex("^[a-z][a-z0-9-]{0,14}\\.[a-z]{2,}$", var.domain_name))
     error_message = "domain_name must look like corp.lab (first label is the 15-character NetBIOS name)."
   }
-}
-
-variable "use_dc_dns" {
-  description = "Point the network's DNS at the domain controller. Turn on only after AD DS is installed."
-  type        = bool
-  default     = false
 }
 
 variable "shutdown_time" {
