@@ -71,14 +71,15 @@ tests:
               summary: "dc01 disk is over 85% full"
               runbook: runbooks/disk-full.md
 
+  # windows_exporter 0.32 labels the service as "service" and keeps Windows' own capitals
   - name: stopped DNS service on the DC fires, running services do not
     interval: 30s
     input_series:
-      - series: 'windows_service_state{instance="dc01", name="dns", state="running"}'
+      - series: 'windows_service_state{instance="dc01", service="DNS", state="running"}'
         values: "1 0 0 0 0 0 0 0"
-      - series: 'windows_service_state{instance="dc01", name="ntds", state="running"}'
+      - series: 'windows_service_state{instance="dc01", service="NTDS", state="running"}'
         values: "1 1 1 1 1 1 1 1"
-      - series: 'windows_service_state{instance="dc01", name="spooler", state="running"}'
+      - series: 'windows_service_state{instance="dc01", service="Spooler", state="running"}'
         values: "0 0 0 0 0 0 0 0"
     alert_rule_test:
       - eval_time: 3m
@@ -87,8 +88,8 @@ tests:
           - exp_labels:
               severity: critical
               instance: dc01
-              name: dns
+              service: DNS
               state: running
             exp_annotations:
-              summary: "dns is not running on dc01"
+              summary: "DNS is not running on dc01"
               runbook: runbooks/dns-failure.md

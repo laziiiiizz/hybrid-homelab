@@ -34,6 +34,12 @@
         rdns = false
       udp_preference_limit = 0
 
+# SSSD registers the server in AD DNS only under a full name; Azure sets a short one
+- name: Use the full domain name as the hostname
+  ansible.builtin.hostname:
+    name: "{{ ansible_facts['hostname'] }}.{{ ad_join_domain }}"
+  notify: Restart sssd
+
 - name: Read current domain membership
   ansible.builtin.command: realm list
   register: ad_join_realm
@@ -62,6 +68,18 @@
   changed_when: true
   loop: "{{ ad_join_login_groups }}"
   when: '(item ~ "@" ~ ad_join_domain) not in ad_join_policy.stdout'
+
+- name: Give the admin groups sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/ad-admins
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+    content: |
+      {% for group in ad_join_sudo_groups %}
+      %{{ group | replace(' ', '\ ') }}@{{ ad_join_domain }} ALL=(ALL:ALL) ALL
+      {% endfor %}
 
 - name: Check whether home directories are created on first login
   ansible.builtin.command: grep -q pam_mkhomedir /etc/pam.d/common-session

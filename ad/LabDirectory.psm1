@@ -1,9 +1,11 @@
 Set-StrictMode -Version Latest
 
-# Same job titles the identity lab reviews, so both labs agree on who can pay
+# Payment titles match the identity lab, so both labs agree on who can pay;
+# Linux-Admins grants login and sudo on the Linux servers
 $RoleGroups = @{
     "Accounts Payable Clerk" = "Payments-Initiate"
     "Payments Approver"      = "Payments-Approve"
+    "Systems Administrator"  = "Linux-Admins"
 }
 
 function Get-DepartmentGroup([string]$Department) {

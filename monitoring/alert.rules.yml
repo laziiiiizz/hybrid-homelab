@@ -25,10 +25,10 @@ groups:
 
       # A DC that answers scrapes but has stopped AD, DNS or Kerberos breaks every logon
       - alert: DomainControllerServiceDown
-        expr: windows_service_state{name=~"ntds|dns|kdc|netlogon", state="running"} == 0
+        expr: windows_service_state{service=~"(?i)ntds|dns|kdc|netlogon", state="running"} == 0
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "{{ $labels.name }} is not running on {{ $labels.instance }}"
+          summary: "{{ $labels.service }} is not running on {{ $labels.instance }}"
           runbook: runbooks/dns-failure.md

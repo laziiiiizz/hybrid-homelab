@@ -136,6 +136,67 @@ resource "azurerm_virtual_network_dns_servers" "lab" {
   depends_on = [azurerm_virtual_machine_run_command.dc_dns]
 }
 
+# Waits for the DNS check, which proves AD is answering before its policy is changed
+resource "azurerm_virtual_machine_run_command" "account_policy" {
+  name               = "account-policy-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Set-LabAccountPolicy.ps1")
+  }
+
+  depends_on = [azurerm_virtual_machine_run_command.dc_dns]
+}
+
+# Logs the failed Kerberos logons that name where a lockout came from
+resource "azurerm_virtual_machine_run_command" "audit_policy" {
+  name               = "audit-policy-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Set-LabAuditPolicy.ps1")
+  }
+
+  depends_on = [azurerm_virtual_machine_run_command.account_policy]
+}
+
+# Lets Prometheus on the Linux server see the DC's services and disks
+resource "azurerm_virtual_machine_run_command" "windows_exporter" {
+  name               = "windows-exporter-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Install-WindowsExporter.ps1")
+  }
+
+  parameter {
+    name  = "AllowFrom"
+    value = local.linux_ip
+  }
+
+  depends_on = [azurerm_virtual_machine_run_command.audit_policy]
+}
+
+# A deleted user can then be restored with its groups, without a backup or a reboot
+resource "azurerm_virtual_machine_run_command" "recycle_bin" {
+  name               = "recycle-bin-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Enable-LabRecycleBin.ps1")
+  }
+
+  depends_on = [azurerm_virtual_machine_run_command.windows_exporter]
+}
+
 resource "azurerm_dev_test_global_vm_shutdown_schedule" "dc" {
   virtual_machine_id    = azurerm_windows_virtual_machine.dc.id
   location              = azurerm_resource_group.lab.location

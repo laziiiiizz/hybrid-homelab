@@ -16,7 +16,7 @@ BeforeAll {
     )
     $script:AllOus = @("Corp", "Corp/Users", "Corp/Groups", "Corp/Servers", "Corp/Workstations", "Corp/Disabled",
         "Corp/Users/Finance", "Corp/Users/IT")
-    $script:AllGroups = @("GG-Finance", "GG-IT", "Payments-Approve", "Payments-Initiate")
+    $script:AllGroups = @("GG-Finance", "GG-IT", "Linux-Admins", "Payments-Approve", "Payments-Initiate")
 
     function Get-Steps($Plan, $Action) { @($Plan | Where-Object Action -eq $Action) }
 }
@@ -89,6 +89,17 @@ Describe "Get-LabDirectoryPlan for changes" {
         $off = Get-Steps $plan "DisableUser"
         $off.Target | Should -Be "E9"
         $off.Detail.Reason | Should -Be "no HR record"
+    }
+
+    It "gives an active systems administrator Linux admin rights and takes them from a leaver" {
+        $admins = @(
+            New-Person "E5" "IT" "Systems Administrator"
+            New-Person "E6" "IT" "Systems Administrator" -Status "Terminated"
+        )
+        $users = @{ E6 = @{ Ou = "Corp/Users/IT"; Enabled = $true; Groups = @("GG-IT", "Linux-Admins"); Manager = $null } }
+        $plan = Get-LabDirectoryPlan -Employees $admins -Users $users -Ous $AllOus -Groups ($AllGroups + "Linux-Admins")
+        (Get-Steps $plan "AddMember" | Where-Object Target -eq "E5").Detail.Group | Should -Be @("GG-IT", "Linux-Admins")
+        (Get-Steps $plan "RemoveMember" | Where-Object Target -eq "E6").Detail.Group | Sort-Object | Should -Be @("GG-IT", "Linux-Admins")
     }
 
     It "moves a mover to the new department and swaps department groups" {

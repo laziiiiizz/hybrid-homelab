@@ -6,8 +6,10 @@
 ## Check
 1. Which service? The alert label `name` says.
 2. On the DC: `Get-Service ntds, dns, kdc, netlogon`
-3. Why it stopped: `Get-WinEvent -LogName System -MaxEvents 50 | Where-Object ProviderName -eq 'Service Control Manager'`
+3. When it stopped: `Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7036 } -MaxEvents 200 | Where-Object Message -like '*DNS Server*'`
+   Filter by service name: the last few service events are usually other services starting and stopping.
 4. Overall health: `dcdiag /q` (prints only failures) and `Resolve-DnsName corp.lab`.
+5. From a client, test name lookup itself (`getent hosts dc01.corp.lab`). A working `kinit` does not prove DNS is up: in the drill, Kerberos still answered while every name lookup failed.
 
 ## Fix
 - Start the service: `Start-Service <name>`. `ntds` restart stops `kdc` and `netlogon` too, so start all four.

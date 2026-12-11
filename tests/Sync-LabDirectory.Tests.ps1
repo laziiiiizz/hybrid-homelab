@@ -19,7 +19,7 @@ BeforeAll {
     $script:LiveState = @{
         Ous    = @("Corp", "Corp/Users", "Corp/Groups", "Corp/Servers", "Corp/Workstations", "Corp/Disabled",
             "Corp/Users/Finance", "Corp/Users/IT")
-        Groups = @("GG-Finance", "GG-IT", "Payments-Approve", "Payments-Initiate")
+        Groups = @("GG-Finance", "GG-IT", "Linux-Admins", "Payments-Approve", "Payments-Initiate")
         Users  = @{
             E1 = @{ Ou = "Corp/Users/Finance"; Enabled = $true; Groups = @("GG-Finance", "Payments-Initiate"); Manager = $null }
             E4 = @{ Ou = "Corp/Users/IT"; Enabled = $true; Groups = @("GG-IT"); Manager = $null }

@@ -10,11 +10,14 @@ It runs in Azure and is destroyed at the end of each session.
 
 - **Builds the network and servers from code.** Terraform creates a private network, a Windows Server 2025 domain controller and an Ubuntu 24.04 server in Azure.
 - **Creates the domain by itself.** `ad/Install-LabForest.ps1` runs on the new server through Azure run-command and promotes it to the first domain controller of `corp.lab`. If it is already a domain controller, the script does nothing.
-- **Joins Linux to the domain.** The Ansible role `ad_join` joins the Ubuntu server with realmd and SSSD, then denies every domain login except the `Domain Admins` group.
+- **Joins Linux to the domain.** The Ansible role `ad_join` gives the Ubuntu server its full domain name so it registers in AD DNS, joins it with realmd and SSSD, then denies every domain login except `Domain Admins` and `Linux-Admins`. `Linux-Admins` also gets sudo, checked with `visudo` before the file is written.
 - **Keeps the doors shut.** The domain controller has no public IP. The Linux server accepts SSH only from one admin address and only with a key. RDP is never opened to the internet; Terraform outputs an SSH tunnel command for it.
 - **Protects the data at rest.** Both servers use encryption at host, Secure Boot and a virtual TPM.
 - **Can't quietly run up a bill.** Both servers shut down every night at 22:00 Eastern, and a $20 monthly budget emails at 50% and 90% spent and when the forecast passes 100%. The budget lives in its own Terraform folder, so destroying the lab never removes its alarm.
-- **Matches people to accounts.** `ad/Sync-LabDirectory.ps1` builds OUs, groups and accounts from the HR feed the [identity governance lab](https://github.com/laziiiiizz/identity-governance-lab) uses, so both labs share the same 50 fake people. Leavers are disabled and moved to `Corp/Disabled`, and accounts with no HR record are switched off. `-WhatIf` lists every change against the live directory without making any, so the list can be approved before the real run.
+- **Matches people to accounts.** `ad/Sync-LabDirectory.ps1` builds OUs, groups and accounts from the HR feed the [identity governance lab](https://github.com/laziiiiizz/identity-governance-lab) uses, so both labs share the same 50 fake people. Leavers are disabled and moved to `Corp/Disabled`, and accounts with no HR record are switched off. `-WhatIf` lists every change against the live directory without making any, so the list can be approved before the real run. The HR title `Systems Administrator` puts a person in `Linux-Admins`, so Linux login and sudo come and go with the job.
+- **Sets the account rules in code.** `ad/Set-LabAccountPolicy.ps1` sets the domain password and lockout policy (14 characters, history 24, lock after 5 bad tries for 15 minutes) and changes only what differs. `ad/Set-LabAuditPolicy.ps1` turns on failed-Kerberos logging, which Windows Server 2025 leaves off; without it a lockout does not say which machine caused it.
+- **Undoes a deleted account.** `ad/Enable-LabRecycleBin.ps1` turns on the AD Recycle Bin, so a user deleted by mistake comes back with its password and groups, with no backup and no reboot.
+- **Watches the servers.** Prometheus runs on the Linux server and scrapes itself and the domain controller. `ad/Install-WindowsExporter.ps1` installs a pinned windows_exporter on the domain controller, checks its SHA256 first, and opens port 9182 only to the Linux server.
 
 ## How it flows
 
@@ -23,8 +26,10 @@ azure/guardrails  -> $20 budget with email alerts (applied once, kept)
 azure             -> network, firewall rule, DC01 (no public IP), LNX01 (SSH from one IP)
                   -> run-command on DC01: install AD DS, create corp.lab, reboot
                   -> run-command on DC01: wait until AD DNS answers, add the reverse zone and PTR
+                  -> run-command on DC01: account policy, audit policy, windows_exporter, Recycle Bin
                   -> network DNS points at DC01, then LNX01 is built (same apply)
-ansible ad_join   -> LNX01 joins corp.lab, only Domain Admins may log in
+ansible ad_join   -> LNX01 joins corp.lab, only Domain Admins and Linux-Admins may log in
+ansible site.yml  -> baseline, node_exporter, Prometheus on LNX01
 end of session    -> terraform destroy (nightly shutdown is the safety net)
 ```
 
@@ -32,12 +37,12 @@ end of session    -> terraform destroy (nightly shutdown is the safety net)
 
 CI runs all of these on every push.
 
-- **Terraform.** 14 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that the only inbound rule is SSH from the admin address, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
-- **Build order.** CI reads the Terraform graph and fails unless the Linux server waits for DNS, DNS waits for the DNS check on the domain controller, and that check waits for promotion and the reboot. That order is what makes one apply enough.
+- **Terraform.** 17 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that the only inbound rule is SSH from the admin address, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, that the policy and Recycle Bin scripts are the ones in `ad/`, that the domain controller's metrics port is open only to the Linux server, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
+- **Build order.** CI reads the Terraform graph and fails unless the Linux server waits for DNS, DNS waits for the DNS check on the domain controller, and that check waits for promotion and the reboot. That order is what makes one apply enough. It also checks that the account policy, audit policy, exporter and Recycle Bin steps run one after another once DNS answers.
 - **Static checks.** tflint with the Azure rules, and Checkov. The 3 Checkov skips carry their reason in the code: the domain controller is managed through run-command, the Linux server is the one jump host, and one domain controller is the only DNS server.
-- **PowerShell.** Pester tests cover `Install-LabForest.ps1`, `Set-LabDns.ps1` and the directory sync, and PSScriptAnalyzer must report nothing.
+- **PowerShell.** Pester tests cover `Install-LabForest.ps1`, `Set-LabDns.ps1`, the directory sync, both policy scripts, the exporter install and the Recycle Bin script, and PSScriptAnalyzer must report nothing.
 - **Alerts.** The alert rules (host down, disk over 85%, a stopped domain controller service) are tested with `promtool`, including the cases that must not fire.
-- **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
+- **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter`, `prometheus` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
 
 ## Known limits
 
@@ -45,7 +50,10 @@ CI runs all of these on every push.
 - Azure sometimes has no capacity for a size (`AllocationFailed`). The Intel sizes `Standard_B2ls_v2` and `Standard_B2ts_v2` are allowed as a fallback: `terraform apply -var dc_size=Standard_B2ls_v2 -var linux_size=Standard_B2ts_v2`.
 - Terraform state stays on the admin's machine and holds the generated passwords. It is git-ignored.
 - One region (`swedencentral`), one domain controller.
-- Group Policy, monitoring on the live servers, Wazuh, backups and the link to Entra ID and Azure Arc are not built on Azure yet.
+- Alerts show in Prometheus only; nothing sends them to a person yet (no Alertmanager).
+- There is no system-state backup. The Recycle Bin brings back deleted objects, but not a damaged directory database; restoring that needs a backup and a reboot into Directory Services Restore Mode, which needs console access the lab does not have.
+- Group Policy and Wazuh are not built on Azure yet.
+- There is no link to Entra ID. The lab's subscription comes with a school tenant where this account cannot open Entra or register apps, and Entra Cloud Sync needs a tenant where you are Hybrid Identity Administrator. Azure Arc is skipped because Microsoft does not support it on Azure VMs; its test-only workaround turns off the VM guest agent, which the run-command build depends on.
 
 ## Run it
 
@@ -88,10 +96,11 @@ docker run --rm -v "${PWD}:/repo:ro" ubuntu:24.04 bash -c `
 |---|---|
 | `azure/` | Terraform for the network, DC01, LNX01, nightly shutdown, and its tests |
 | `azure/guardrails/` | The monthly budget, kept separate so it survives a destroy |
-| `ad/` | Forest creation and the HR-driven directory sync |
+| `ad/` | Forest creation, the HR-driven directory sync, account and audit policy, the DC metrics exporter, the Recycle Bin |
 | `ansible/` | Inventory, playbooks and roles, including `ad_join` |
 | `monitoring/` | Prometheus config and alert rules with their tests |
-| `runbooks/` | Step-by-step fixes for a full disk, DNS failure and a host that is down |
+| `runbooks/` | Step-by-step fixes for a full disk, DNS failure, a host that is down, a locked-out user and a deleted user |
+| `postmortems/` | What happened in each failure drill on the live lab and what changed because of it |
 | `scripts/` | Helper scripts such as ISO download and hash check |
 | `tests/` | Pester tests and the Ansible idempotence check |
 | `.github/workflows/` | CI for the Terraform, PowerShell, alert and Ansible checks |
