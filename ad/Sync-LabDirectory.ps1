@@ -5,9 +5,11 @@
 .EXAMPLE
     .\ad\Sync-LabDirectory.ps1 -HrFile ..\Identity-Governance-Lab\hr\employees.csv -PlanOnly
 .EXAMPLE
+    .\ad\Sync-LabDirectory.ps1 -HrFile ..\Identity-Governance-Lab\hr\employees.csv -WhatIf
+.EXAMPLE
     .\ad\Sync-LabDirectory.ps1 -HrFile ..\Identity-Governance-Lab\hr\employees.csv
 #>
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)][string]$HrFile,
     [securestring]$InitialPassword,
@@ -40,6 +42,19 @@ if ($PlanOnly) {
 $plan = Get-LabDirectoryPlan -Employees $employees -Users $state.Users -Ous $state.Ous -Groups $state.Groups
 $plan | Group-Object Action | Sort-Object Name | ForEach-Object { "{0,-13} {1}" -f $_.Name, $_.Count }
 if ($PlanOnly -or $plan.Count -eq 0) { return }
+
+# Each change on its own line, so a reviewer can approve the exact list before the real run
+if ($WhatIfPreference) {
+    foreach ($step in $plan) {
+        $d = $step.Detail
+        $to = if ($d.Ou) { $d.Ou } elseif ($d.Group) { $d.Group } elseif ($d.ContainsKey("Manager")) { "$($d.Manager)" }
+        $line = "{0,-13} {1}" -f $step.Action, $step.Target
+        if ($to) { $line += " -> $to" }
+        if ($d.Reason) { $line += " ($($d.Reason))" }
+        $line
+    }
+}
+if (-not $PSCmdlet.ShouldProcess($domain, "apply $($plan.Count) changes")) { return }
 
 # Asked for at run time so the password never sits in a file
 if (-not $InitialPassword) { $InitialPassword = Read-Host "Initial password for new accounts" -AsSecureString }

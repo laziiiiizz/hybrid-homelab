@@ -14,7 +14,7 @@ It runs in Azure and is destroyed at the end of each session.
 - **Keeps the doors shut.** The domain controller has no public IP. The Linux server accepts SSH only from one admin address and only with a key. RDP is never opened to the internet; Terraform outputs an SSH tunnel command for it.
 - **Protects the data at rest.** Both servers use encryption at host, Secure Boot and a virtual TPM.
 - **Can't quietly run up a bill.** Both servers shut down every night at 22:00 Eastern, and a $20 monthly budget emails at 50% and 90% spent and when the forecast passes 100%. The budget lives in its own Terraform folder, so destroying the lab never removes its alarm.
-- **Matches people to accounts.** `ad/Sync-LabDirectory.ps1` builds OUs, groups and accounts from the HR feed the [identity governance lab](https://github.com/laziiiiizz/identity-governance-lab) uses, so both labs share the same 50 fake people. Leavers are disabled and moved to `Corp/Disabled`, and accounts with no HR record are switched off.
+- **Matches people to accounts.** `ad/Sync-LabDirectory.ps1` builds OUs, groups and accounts from the HR feed the [identity governance lab](https://github.com/laziiiiizz/identity-governance-lab) uses, so both labs share the same 50 fake people. Leavers are disabled and moved to `Corp/Disabled`, and accounts with no HR record are switched off. `-WhatIf` lists every change against the live directory without making any, so the list can be approved before the real run.
 
 ## How it flows
 

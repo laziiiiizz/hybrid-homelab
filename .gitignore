@@ -17,3 +17,4 @@ evidence/raw/
 !*.tfvars.example
 *.tfplan
 crash.log
+testResults.xml
