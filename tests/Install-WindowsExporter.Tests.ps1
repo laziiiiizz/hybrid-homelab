@@ -3,6 +3,7 @@ BeforeAll {
     $script:GoodHash = "03978be4ba62fcc3577e8c30e7dedc6f97fdae0dc2d65cd09aba5b1db8b26719"
 
     # Stand-ins for Windows-only commands so the tests run on any OS
+    function Get-Service { [CmdletBinding()] param([string]$Name) }
     function Start-Process { param($FilePath, $ArgumentList, [switch]$Wait, [switch]$PassThru) }
 }
 
