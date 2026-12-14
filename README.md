@@ -48,7 +48,7 @@ CI runs all of these on every push.
 
 By default, HR titles control `Payments-Initiate` and `Payments-Approve`. In the integrated lab, set `PAYMENT_GROUP_OWNER=MidPoint` in the repo root `.env` on each sync host. That keeps the sync from adding back a revoked role or removing a manager-approved grant. The sync still creates the groups and manages accounts, departments and `Linux-Admins`. It disables leavers, but payment removal must be verified in midPoint and AD.
 
-Follow the [handoff checklist](https://github.com/laziiiiizz/identity-governance-lab/blob/main/docs/runbooks/payment-groups.md) before switching. Preview the integrated mode with `-PaymentGroupOwner MidPoint -WhatIf`. Only the offline planner has been tested for this split.
+Follow the [handoff checklist](https://github.com/laziiiiizz/identity-governance-lab/blob/main/docs/runbooks/payment-groups.md) before switching. Preview the integrated mode with `-PaymentGroupOwner MidPoint -WhatIf`. The split was run live on 2026-12-14: in MidPoint mode the sync planned 0 changes three times while midPoint removed a revoked approver from `Payments-Approve`, and the group stayed that way ([proof](https://github.com/laziiiiizz/identity-governance-lab/tree/main/evidence/ad-proof)).
 
 ## Known limits
 
@@ -77,11 +77,17 @@ terraform -chdir=guardrails apply   # also needs alert_email in guardrails/terra
 # Each session
 terraform init
 terraform apply                       # DC01 promotes itself, then DNS and LNX01 follow
-
-# Join Linux to the domain (run on LNX01 after copying the ansible folder there)
-#   AD_JOIN_PASSWORD=<terraform output -raw dc_admin_password> ansible-playbook -i localhost, -c local -e ad_join_hosts=localhost ad_join.yml
+terraform output -raw dc_admin_password   # needed for the join below
 
 terraform destroy                     # end of session
+```
+
+Join Linux to the domain from a shell on LNX01, after copying the `ansible` folder there:
+
+```bash
+cd ansible
+read -rs AD_JOIN_PASSWORD && export AD_JOIN_PASSWORD
+ansible-playbook -i localhost, -c local -e ad_join_hosts=localhost ad_join.yml
 ```
 
 Tests that need no Azure account:
