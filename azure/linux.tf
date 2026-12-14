@@ -56,6 +56,9 @@ resource "azurerm_linux_virtual_machine" "linux" {
   }
 
   boot_diagnostics {}
+
+  # Boots after DNS points at the DC, so it never starts on Azure DNS
+  depends_on = [azurerm_virtual_network_dns_servers.lab]
 }
 
 resource "azurerm_dev_test_global_vm_shutdown_schedule" "linux" {

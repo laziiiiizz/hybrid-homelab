@@ -15,6 +15,6 @@ evidence/raw/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
-!azure/tests/*.tfvars
 *.tfplan
 crash.log
+testResults.xml
