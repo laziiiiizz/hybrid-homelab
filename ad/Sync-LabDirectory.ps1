@@ -13,6 +13,7 @@
 param(
     [Parameter(Mandatory)][string]$HrFile,
     [securestring]$InitialPassword,
+    [ValidateSet("HR", "MidPoint")][string]$PaymentGroupOwner,
     [switch]$PlanOnly
 )
 
@@ -30,6 +31,13 @@ if (Test-Path $envFile) {
 $domain = if ($settings.LAB_DOMAIN) { $settings.LAB_DOMAIN } else { "corp.lab" }
 $domainDn = ($domain.Split(".") | ForEach-Object { "DC=$_" }) -join ","
 
+if (-not $PaymentGroupOwner) {
+    $PaymentGroupOwner = if ($settings.PAYMENT_GROUP_OWNER) { $settings.PAYMENT_GROUP_OWNER } else { "HR" }
+}
+if ($settings.PAYMENT_GROUP_OWNER -eq "MidPoint" -and $PaymentGroupOwner -ne "MidPoint") {
+    throw "Payment groups belong to midPoint. Check PAYMENT_GROUP_OWNER before switching back."
+}
+
 $employees = @(Import-Csv $HrFile)
 if ($PlanOnly) {
     # No AD needed: shows what a first run against an empty domain would do
@@ -39,7 +47,8 @@ if ($PlanOnly) {
     $state = Get-LabDirectoryState -DomainDn $domainDn
 }
 
-$plan = Get-LabDirectoryPlan -Employees $employees -Users $state.Users -Ous $state.Ous -Groups $state.Groups
+$plan = Get-LabDirectoryPlan -Employees $employees -Users $state.Users -Ous $state.Ous -Groups $state.Groups `
+    -PaymentGroupOwner $PaymentGroupOwner
 $plan | Group-Object Action | Sort-Object Name | ForEach-Object { "{0,-13} {1}" -f $_.Name, $_.Count }
 if ($PlanOnly -or $plan.Count -eq 0) { return }
 

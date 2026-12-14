@@ -49,6 +49,31 @@ Describe "Sync-LabDirectory" {
         $output | Where-Object { $_ -like "*E1*" } | Should -BeNullOrEmpty
     }
 
+    It "keeps a reviewed role revoked when midPoint owns payments" {
+        Mock Get-LabDirectoryState {
+            $state = $LiveState.Clone()
+            $state.Users = $LiveState.Users.Clone()
+            $state.Users.E1 = $LiveState.Users.E1.Clone()
+            $state.Users.E1.Groups = @("GG-Finance")
+            $state
+        }
+        $output = & $Sync -HrFile $HrFile -PaymentGroupOwner MidPoint -WhatIf
+        $output | Where-Object { $_ -like "*Payments-Initiate*" } | Should -BeNullOrEmpty
+        $output | Should -Contain "DisableUser   E4"
+    }
+
+    It "keeps the ownership setting between runs and rejects conflicting overrides" {
+        $ad = New-Item -ItemType Directory (Join-Path $TestDrive "ad")
+        Copy-Item $Sync, "$PSScriptRoot/../ad/LabDirectory.psm1" -Destination $ad.FullName
+        $copy = Join-Path $ad.FullName "Sync-LabDirectory.ps1"
+        Set-Content (Join-Path $TestDrive ".env") "PAYMENT_GROUP_OWNER=MidPoint"
+        foreach ($run in 1..2) {
+            $output = & $copy -HrFile $HrFile -PlanOnly
+            $output | Should -Contain ("{0,-13} {1}" -f "AddMember", 1)
+        }
+        { & $copy -HrFile $HrFile -PaymentGroupOwner HR -PlanOnly } | Should -Throw "*PAYMENT_GROUP_OWNER*"
+    }
+
     It "applies the same plan without -WhatIf" {
         $password = ConvertTo-SecureString "Test-only-1!" -AsPlainText -Force
         & $Sync -HrFile $HrFile -InitialPassword $password | Out-Null

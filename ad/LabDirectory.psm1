@@ -45,7 +45,8 @@ function Get-LabDirectoryPlan {
         [Parameter(Mandatory)][object[]]$Employees,
         [Parameter(Mandatory)][AllowEmptyCollection()][hashtable]$Users,
         [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Ous,
-        [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Groups
+        [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Groups,
+        [ValidateSet("HR", "MidPoint")][string]$PaymentGroupOwner = "HR"
     )
     $plan = [System.Collections.Generic.List[object]]::new()
     function Add-Step([string]$Action, [string]$Target, [hashtable]$Detail = @{}) {
@@ -66,6 +67,13 @@ function Get-LabDirectoryPlan {
     # Everything in Corp/Groups is ours, including groups of departments that no longer exist
     $managedGroups = @($managedGroups) + @($Groups) | Sort-Object -Unique
 
+    # A later HR sync must not undo a payment review.
+    $externalGroups = @()
+    if ($PaymentGroupOwner -eq "MidPoint") {
+        $externalGroups = @("Payments-Initiate", "Payments-Approve")
+        $managedGroups = @($managedGroups | Where-Object { $_ -notin $externalGroups })
+    }
+
     foreach ($person in $Employees) {
         $sam = $person.empNo
         $active = $person.status -eq "Active"
@@ -73,7 +81,9 @@ function Get-LabDirectoryPlan {
         $wanted = @()
         if ($active) {
             $wanted += Get-DepartmentGroup $person.department
-            if ($RoleGroups.ContainsKey($person.title)) { $wanted += $RoleGroups[$person.title] }
+            if ($RoleGroups.ContainsKey($person.title) -and $RoleGroups[$person.title] -notin $externalGroups) {
+                $wanted += $RoleGroups[$person.title]
+            }
         }
 
         $current = $Users[$sam]

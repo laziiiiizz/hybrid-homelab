@@ -44,6 +44,12 @@ CI runs all of these on every push.
 - **Alerts.** The alert rules (host down, disk over 85%, a stopped domain controller service) are tested with `promtool`, including the cases that must not fire.
 - **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter`, `prometheus` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
 
+## Payment group ownership
+
+By default, HR titles control `Payments-Initiate` and `Payments-Approve`. In the integrated lab, set `PAYMENT_GROUP_OWNER=MidPoint` in the repo root `.env` on each sync host. That keeps the sync from adding back a revoked role or removing a manager-approved grant. The sync still creates the groups and manages accounts, departments and `Linux-Admins`. It disables leavers, but payment removal must be verified in midPoint and AD.
+
+Follow the [handoff checklist](https://github.com/laziiiiizz/identity-governance-lab/blob/main/docs/runbooks/payment-groups.md) before switching. Preview the integrated mode with `-PaymentGroupOwner MidPoint -WhatIf`. Only the offline planner has been tested for this split.
+
 ## Known limits
 
 - The domain controller is the network's only DNS server, so if it is down, the Linux server can't resolve anything. Azure DNS as a second server would answer AD lookups wrongly, and a second domain controller doubles the Windows cost.

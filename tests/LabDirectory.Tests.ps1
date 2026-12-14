@@ -21,6 +21,21 @@ BeforeAll {
     function Get-Steps($Plan, $Action) { @($Plan | Where-Object Action -eq $Action) }
 }
 
+Describe "midPoint owns payment memberships" {
+    It "leaves revoked and granted memberships alone across syncs" {
+        $users = @{
+            E1 = @{ Ou = "Corp/Users/Finance"; Enabled = $true; Groups = @("GG-Finance"); Manager = "E3" }
+            E2 = @{ Ou = "Corp/Users/Finance"; Enabled = $true; Groups = @("GG-Finance"); Manager = "E3" }
+            E3 = @{ Ou = "Corp/Users/Finance"; Enabled = $true; Groups = @("GG-Finance", "Payments-Approve"); Manager = $null }
+            E4 = @{ Ou = "Corp/Users/IT"; Enabled = $true; Groups = @("GG-IT", "Payments-Initiate"); Manager = $null }
+        }
+        $plan = Get-LabDirectoryPlan -Employees $Staff -Users $users -Ous $AllOus -Groups $AllGroups -PaymentGroupOwner MidPoint
+        $plan | Where-Object { $_.Detail.Group -like "Payments-*" } | Should -BeNullOrEmpty
+        (Get-Steps $plan "DisableUser").Target | Should -Be "E4"
+        (Get-Steps $plan "RemoveMember").Detail.Group | Should -Be "GG-IT"
+    }
+}
+
 Describe "Get-LabDirectoryPlan on an empty directory" {
     BeforeAll {
         $script:Plan = Get-LabDirectoryPlan -Employees $Staff -Users @{} -Ous @() -Groups @()
