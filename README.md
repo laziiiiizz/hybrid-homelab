@@ -132,6 +132,7 @@ docker run --rm -v "${PWD}:/repo:ro" ubuntu:24.04 bash -c `
 | `ad/` | Forest creation, the HR-driven directory sync, account and audit policy, the DC metrics exporter, the Recycle Bin |
 | `ansible/` | Inventory, playbooks and roles, including `ad_join` |
 | `monitoring/` | Prometheus config and alert rules with their tests |
+| `docs/` | [Systems engineering](docs/systems-engineering.md): requirements traced to design and tests, and a trade study |
 | `runbooks/` | Step-by-step fixes for a full disk, DNS failure, a host that is down, a locked-out user and a deleted user |
 | `postmortems/` | What happened in each failure drill on the live lab and what changed because of it |
 | `scripts/` | Helper scripts such as ISO download and hash check |
