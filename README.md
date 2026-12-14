@@ -19,6 +19,18 @@ It runs in Azure and is destroyed at the end of each session.
 - **Undoes a deleted account.** `ad/Enable-LabRecycleBin.ps1` turns on the AD Recycle Bin, so a user deleted by mistake comes back with its password and groups, with no backup and no reboot.
 - **Watches the servers.** Prometheus runs on the Linux server and scrapes itself and the domain controller. `ad/Install-WindowsExporter.ps1` installs a pinned windows_exporter on the domain controller, checks its SHA256 first, and opens port 9182 only to the Linux server.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    admin[Admin, one IP] -->|SSH key only| lnx[LNX01 Ubuntu<br/>Prometheus, SSSD]
+    lnx -->|LDAP, Kerberos, DNS| dc[DC01 Windows Server<br/>AD DS, DNS, exporter<br/>no public IP]
+    lnx -->|scrape :9182| dc
+    hr[HR CSV] --> sync[Sync-LabDirectory.ps1] --> dc
+    dc -->|Linux-Admins group| sudo[Linux login and sudo]
+    budget[$20 budget, kept on destroy] -.-> azure[(Azure subscription)]
+```
+
 ## How it flows
 
 ```
@@ -43,6 +55,15 @@ CI runs all of these on every push.
 - **PowerShell.** Pester tests cover `Install-LabForest.ps1`, `Set-LabDns.ps1`, the directory sync, both policy scripts, the exporter install and the Recycle Bin script, and PSScriptAnalyzer must report nothing.
 - **Alerts.** The alert rules (host down, disk over 85%, a stopped domain controller service) are tested with `promtool`, including the cases that must not fire.
 - **Ansible.** ansible-lint must pass. The roles `baseline`, `node_exporter`, `prometheus` and `nginx_app` are applied twice to a clean Ubuntu container, and the test fails if the second run changes anything.
+
+## What the drills found
+
+I broke the live lab on purpose. Each drill found something the tests had passed, and each has a [postmortem](postmortems/).
+
+- **A lockout with no source.** Six bad passwords locked an account, but event 4740 had an empty caller and there were no 4771 events: Windows Server 2025 does not audit failed Kerberos logons by default. With the audit policy in code, the next lockout named the Linux server's address.
+- **DNS stopped and nobody was told.** No alert covered a stopped domain controller service. Building one found two more faults: the rule matched a label the exporter does not use, and the exporter stopped at start while its installer reported success. In the repeat drill the alert was pending after 77 s, firing at 2 min 47 s, and cleared 51 s after DNS restarted.
+- **A full disk that never alerted.** The Linux server had no DNS record, so Prometheus never scraped its disk. After the host name fix, the alert fired at 631 s (a 10-minute rule) and cleared within 30 s of cleanup.
+- **A deleted user.** With the Recycle Bin on, the script brought the user back in 0.1 s with its groups, OU and enabled state.
 
 ## Payment group ownership
 
