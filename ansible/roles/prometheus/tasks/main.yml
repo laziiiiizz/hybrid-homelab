@@ -1,0 +1,38 @@
+- name: Install Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+# The repo's monitoring folder is the one source; CI tests these same files with promtool
+- name: Copy the alert rules
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/alert.rules.yml"
+    dest: /etc/prometheus/alert.rules.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart prometheus
+
+- name: Copy the scrape config
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/prometheus.yml"
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart prometheus
+
+# Checked in place, because the config finds its rule file relative to itself
+- name: Check the config before Prometheus reloads it
+  ansible.builtin.command: promtool check config /etc/prometheus/prometheus.yml
+  changed_when: false
+
+- name: Run Prometheus on port 9090
+  ansible.builtin.service:
+    name: prometheus
+    state: started
+    enabled: true
+  when: lab_manage_services | bool

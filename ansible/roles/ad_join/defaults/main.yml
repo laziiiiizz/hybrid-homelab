@@ -5,3 +5,7 @@ ad_join_password: "{{ lookup('ansible.builtin.env', 'AD_JOIN_PASSWORD') }}"
 # Only these AD groups may log in; everyone else in the domain is denied
 ad_join_login_groups:
   - domain admins
+  - linux-admins
+# Filled from the HR job title by the directory sync, so a leaver loses sudo with the account
+ad_join_sudo_groups:
+  - linux-admins

@@ -5,6 +5,12 @@
     - baseline
     - node_exporter
 
+- name: Monitoring server
+  hosts: monitoring
+  become: true
+  roles:
+    - prometheus
+
 - name: Web app server
   hosts: app
   become: true

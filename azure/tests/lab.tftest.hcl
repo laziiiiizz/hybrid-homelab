@@ -102,6 +102,38 @@ run "reverse_dns_points_at_the_dc" {
   }
 }
 
+run "account_policy_is_applied_by_script" {
+  command = plan
+
+  assert {
+    condition     = azurerm_virtual_machine_run_command.account_policy.source[0].script == file("${path.module}/../ad/Set-LabAccountPolicy.ps1")
+    error_message = "The DC must get its password and lockout policy from ad/Set-LabAccountPolicy.ps1."
+  }
+
+  assert {
+    condition     = azurerm_virtual_machine_run_command.audit_policy.source[0].script == file("${path.module}/../ad/Set-LabAuditPolicy.ps1")
+    error_message = "The DC must get its audit policy from ad/Set-LabAuditPolicy.ps1."
+  }
+}
+
+run "dc_metrics_open_only_to_the_linux_server" {
+  command = plan
+
+  assert {
+    condition     = { for p in azurerm_virtual_machine_run_command.windows_exporter.parameter : p.name => p.value } == { AllowFrom = "10.20.1.20" }
+    error_message = "windows_exporter on the DC must accept scrapes only from the Linux server that runs Prometheus."
+  }
+}
+
+run "recycle_bin_is_enabled_by_script" {
+  command = plan
+
+  assert {
+    condition     = azurerm_virtual_machine_run_command.recycle_bin.source[0].script == file("${path.module}/../ad/Enable-LabRecycleBin.ps1")
+    error_message = "The DC must turn on the AD Recycle Bin with ad/Enable-LabRecycleBin.ps1."
+  }
+}
+
 run "network_dns_is_the_dc" {
   command = plan
 
