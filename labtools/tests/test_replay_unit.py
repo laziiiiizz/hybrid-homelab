@@ -240,6 +240,21 @@ def _post(url: str, data: bytes, ctype: str = "application/json") -> int:
         return int(exc.code)
 
 
+def test_webhook_receiver_answers_unknown_routes_with_a_body(repo: Path, tmp_path: Path) -> None:
+    # An unread body makes Windows reset the socket, so the client could lose the 404
+    mod = _load_receiver(repo)
+    srv = mod.serve("127.0.0.1", 0, tmp_path / "rx.jsonl")
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        body = b"x" * 200_000
+        for _ in range(20):
+            assert _post(f"{base}/alerts/nowhere", body) == 404
+            assert _post(f"{base}/nowhere", body) == 404
+    finally:
+        srv.shutdown()
+
+
 def test_webhook_receiver_stores_and_rejects(repo: Path, tmp_path: Path) -> None:
     mod = _load_receiver(repo)
     srv = mod.serve("127.0.0.1", 0, tmp_path / "rx.jsonl")
