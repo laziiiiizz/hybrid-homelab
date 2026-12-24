@@ -13,6 +13,9 @@ jobs:
     container: mcr.microsoft.com/powershell@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The image ships without time zone data; Test-LabSession needs it to find the shutdown zone
+      - name: Install time zone data
+        run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tzdata
       - name: Lint and test
         shell: pwsh
         run: |
@@ -120,7 +123,7 @@ jobs:
             '"azurerm_virtual_machine_run_command.windows_exporter" -> "azurerm_virtual_machine_run_command.audit_policy"' \
             '"azurerm_virtual_machine_run_command.recycle_bin" -> "azurerm_virtual_machine_run_command.windows_exporter"' \
             '"azurerm_virtual_machine_run_command.alloy" -> "azurerm_virtual_machine_run_command.recycle_bin"' \
-            '"azurerm_virtual_machine_run_command.dc_dns" ->"time_sleep.dc_reboot"' \
+            '"azurerm_virtual_machine_run_command.dc_dns" -> "time_sleep.dc_reboot"' \
             '"time_sleep.dc_reboot" -> "azurerm_virtual_machine_run_command.promote_dc"'; do
             grep -qF "$edge" <<< "$graph" || { echo "missing: $edge"; exit 1; }
           done

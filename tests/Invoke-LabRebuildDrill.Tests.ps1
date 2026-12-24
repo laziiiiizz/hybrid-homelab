@@ -1,6 +1,8 @@
 BeforeAll {
     $script:DrillScript = "$PSScriptRoot/../scripts/Invoke-LabRebuildDrill.ps1"
     $script:TfCalls = [System.Collections.Generic.List[string]]::new()
+    # The stub runs in the drill script's scope; a shared hashtable carries the folder mode back
+    $script:PlanCapture = @{ Mode = $null }
 
     # Stand-in for terraform: records calls, answers "show -json" from $PlanDeletes
     function terraform {
@@ -10,7 +12,7 @@ BeforeAll {
         # A real plan file, so the test can see where it lands and whether it is removed
         if ($text -match '-out=(\S+)') {
             Set-Content -LiteralPath $Matches[1] -Value "plan"
-            if (-not $IsWindows) { $script:PlanDirMode = (Get-Item (Split-Path -Parent $Matches[1])).UnixFileMode }
+            $PlanCapture.Mode = if ($IsWindows) { "n/a" } else { (Get-Item (Split-Path -Parent $Matches[1])).UnixFileMode }
         }
         if ($text -match ' show -json .*destroy\.tfplan') {
             @{ resource_changes = @($PlanDeletes | ForEach-Object { @{ address = $_; change = @{ actions = @("delete") } } }) } | ConvertTo-Json -Depth 5
@@ -86,9 +88,10 @@ Describe "Invoke-LabRebuildDrill on a clean run" {
         $dir.TrimEnd('\', '/') | Should -Not -Be ([IO.Path]::GetTempPath().TrimEnd('\', '/'))
         Split-Path -Leaf $dir | Should -Not -BeLike "*$($Rec.drill_id)*"
         Test-Path -LiteralPath $dir | Should -BeFalse
+        $PlanCapture.Mode | Should -Not -BeNullOrEmpty
     }
     It "makes the plan folder owner-only on Linux" -Skip:$IsWindows {
-        "$PlanDirMode" | Should -Be "UserRead, UserWrite, UserExecute"
+        $PlanCapture.Mode | Should -Be ([IO.UnixFileMode]"UserRead, UserWrite, UserExecute")
     }
     It "runs the sync and passes all four checks" {
         $SyncFlag.Done | Should -BeTrue
