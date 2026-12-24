@@ -1,0 +1,6 @@
+- name: Restart alert receiver
+  ansible.builtin.systemd:
+    name: alert-receiver
+    state: restarted
+    daemon_reload: true
+  when: lab_manage_services | bool

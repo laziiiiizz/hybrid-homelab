@@ -27,6 +27,7 @@ Describe "Set-LabAuditPolicy on a new domain controller" {
             "Kerberos Authentication Service" = "Success"
             "Credential Validation"           = "Success and Failure"
             "User Account Management"         = "Success and Failure"
+            "Security Group Management"       = "Success and Failure"
         }
         $script:Output = & $AuditScript
     }
@@ -40,6 +41,21 @@ Describe "Set-LabAuditPolicy on a new domain controller" {
     }
 }
 
+Describe "Set-LabAuditPolicy when group changes are not audited" {
+    It "turns on Security Group Management, which logs member added and removed (4728-4757)" {
+        $script:SetExitCode = 0
+        $SetCalls.Clear()
+        $script:AuditState = @{
+            "Kerberos Authentication Service" = "Success and Failure"
+            "Credential Validation"           = "Success and Failure"
+            "User Account Management"         = "Success and Failure"
+            "Security Group Management"       = "No Auditing"
+        }
+        & $AuditScript | Should -Be "Changed: Security Group Management"
+        @($SetCalls) | Should -Be @("Security Group Management")
+    }
+}
+
 Describe "Set-LabAuditPolicy when everything is audited" {
     It "changes nothing" {
         $script:SetExitCode = 0
@@ -48,6 +64,7 @@ Describe "Set-LabAuditPolicy when everything is audited" {
             "Kerberos Authentication Service" = "Success and Failure"
             "Credential Validation"           = "Success and Failure"
             "User Account Management"         = "Success and Failure"
+            "Security Group Management"       = "Success and Failure"
         }
         & $AuditScript | Should -Be "Audit policy already matches."
         $SetCalls.Count | Should -Be 0
@@ -62,6 +79,7 @@ Describe "Set-LabAuditPolicy when auditpol fails" {
             "Kerberos Authentication Service" = "No Auditing"
             "Credential Validation"           = "Success and Failure"
             "User Account Management"         = "Success and Failure"
+            "Security Group Management"       = "Success and Failure"
         }
         { & $AuditScript } | Should -Throw "*auditpol*"
     }

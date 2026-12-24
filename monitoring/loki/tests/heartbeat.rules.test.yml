@@ -1,0 +1,31 @@
+# Run by `python -m hl_replay rule-test` against the replay stack's Loki.
+rule_files:
+  - ../correlator/heartbeat.rules.yml
+
+tests:
+  - name: a correlator that stops is reported after 5 minutes and not before
+    input_streams:
+      - labels: {source: correlator, host: correlator}
+        from: 0m
+        to: 10m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 14m59s
+        alertname: CorrelatorHeartbeatMissing
+        exp_alerts: []
+      - eval_time: 15m1s
+        alertname: CorrelatorHeartbeatMissing
+        exp_alerts:
+          - exp_labels: {source: correlator, severity: critical, category: collection}
+
+  - name: busy Windows logs do not hide a silent correlator
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4768", host: dc01}
+        from: 0m
+        to: 20m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CorrelatorHeartbeatMissing
+        exp_alerts:
+          - exp_labels: {source: correlator, severity: critical, category: collection}

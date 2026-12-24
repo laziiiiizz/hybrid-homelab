@@ -1,0 +1,25 @@
+{
+ "note": "Sample verdicts in the correlator contract format, not correlator output. Precomputed verdicts for the recorded events; the replay checks each event is in Loki, then posts every non-AUTHORIZED verdict to Alertmanager as the correlator would.",
+ "verdicts": [
+  {
+   "record_id": 5001,
+   "verdict": "UNAUTHORIZED_ACTOR",
+   "synthetic": true
+  },
+  {
+   "record_id": 5002,
+   "verdict": "AUTHORIZED",
+   "synthetic": true
+  },
+  {
+   "record_id": 5003,
+   "verdict": "UNMATCHED_SERVICE_ACCOUNT",
+   "synthetic": true
+  },
+  {
+   "record_id": 5004,
+   "verdict": "AUTHORIZED",
+   "synthetic": true
+  }
+ ]
+}

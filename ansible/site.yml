@@ -10,6 +10,9 @@
   become: true
   roles:
     - prometheus
+    - alert_receiver
+    - alertmanager
+    - loki
 
 - name: Web app server
   hosts: app

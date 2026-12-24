@@ -5,6 +5,12 @@ global:
 rule_files:
   - alert.rules.yml
 
+# Alertmanager runs on this host and listens on loopback only (ansible/roles/alertmanager)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["localhost:9093"]
+
 scrape_configs:
   - job_name: prometheus
     static_configs:
@@ -17,3 +23,7 @@ scrape_configs:
   - job_name: windows
     static_configs:
       - targets: ["dc01.corp.lab:9182"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["localhost:9093"]

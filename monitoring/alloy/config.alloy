@@ -1,0 +1,27 @@
+// DC01: Security log -> shared pipeline -> Loki on LNX01. Installed by ad/Install-Alloy.ps1,
+// which sets HL_LOKI_PUSH_URL to LNX01's Loki port, reachable only inside the virtual network.
+import.file "hl" {
+	filename = sys.env("HL_ALLOY_PIPELINE")
+}
+
+loki.source.windowsevent "security" {
+	eventlog_name = "Security"
+	// Group changes, user lifecycle, audit integrity, and routine logon/Kerberos events that keep
+	// the stream busy so silence means a collection failure.
+	xpath_query            = "*[System[(EventID=4624 or EventID=4625 or EventID=4740 or EventID=4768 or EventID=4771 or EventID=4776 or EventID=4720 or EventID=4722 or EventID=4725 or EventID=4726 or EventID=4728 or EventID=4729 or EventID=4732 or EventID=4733 or EventID=4756 or EventID=4757 or EventID=4719 or EventID=1102)]]"
+	bookmark_path          = sys.env("HL_ALLOY_BOOKMARK")
+	exclude_event_message  = true
+	use_incoming_timestamp = true
+	forward_to             = [hl.security_pipeline.dc.receiver]
+}
+
+hl.security_pipeline "dc" {
+	forward_to = [loki.write.lnx01.receiver]
+	host       = string.to_lower(constants.hostname)
+}
+
+loki.write "lnx01" {
+	endpoint {
+		url = sys.env("HL_LOKI_PUSH_URL")
+	}
+}

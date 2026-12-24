@@ -4,7 +4,8 @@
     Audits the logon events the lockout runbook needs, changing only subcategories that differ.
 .DESCRIPTION
     A Kerberos lockout's 4740 event has no caller computer; the 4771 failure event carries the
-    client address, and Windows Server does not log it by default.
+    client address, and Windows Server does not log it by default. Security Group Management
+    logs member added and removed (4728/4729, 4732/4733, 4756/4757) for the detection stack.
 .EXAMPLE
     .\ad\Set-LabAuditPolicy.ps1
 #>
@@ -13,7 +14,12 @@ param()
 
 $ErrorActionPreference = "Stop"
 
-$subcategories = @("Kerberos Authentication Service", "Credential Validation", "User Account Management")
+$subcategories = @(
+    "Kerberos Authentication Service",
+    "Credential Validation",
+    "User Account Management",
+    "Security Group Management"
+)
 
 $changed = @()
 foreach ($name in $subcategories) {

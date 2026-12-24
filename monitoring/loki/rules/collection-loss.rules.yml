@@ -1,0 +1,31 @@
+# HL-03. Loki ruler rules (LogQL). Silence from DC01 is treated as a collection
+# failure, never as "no changes" (ADR 0001).
+groups:
+  - name: collection-loss
+    interval: 1m
+    rules:
+      # The window carries the 5-minute wait, so the alert needs no extra "for".
+      - alert: WindowsEventCollectionLost
+        expr: absent_over_time({source="windowsevent"}[5m])
+        for: 0m
+        labels:
+          severity: critical
+          category: collection
+        annotations:
+          summary: "No Windows Security events reached Loki for 5 minutes"
+          runbook: runbooks/collection-loss.md
+
+      # Per host: a host seen in the last hour that has gone quiet for 5 minutes.
+      # Covers a second sender later, when one silent host would not trip the rule above.
+      - alert: WindowsEventHostSilent
+        expr: |
+          sum by (source, host) (count_over_time({source="windowsevent"}[1h]))
+            unless
+          sum by (source, host) (count_over_time({source="windowsevent"}[5m]))
+        for: 0m
+        labels:
+          severity: critical
+          category: collection
+        annotations:
+          summary: "{{ $labels.host }} sent Windows Security events in the last hour but none for 5 minutes"
+          runbook: runbooks/collection-loss.md

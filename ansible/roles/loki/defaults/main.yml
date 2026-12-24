@@ -1,0 +1,10 @@
+# Same version as monitoring/replay; the checksum is from Grafana's SHA256SUMS for this release
+loki_version: "3.7.11"
+loki_sha256: 85063c20203a7c1f24c2eaab3b057ae088a849118a1ee7828351785ce195af79
+# The VNet address, because Alloy on the domain controller pushes here. The network rules let
+# only the domain controller reach the port; Loki itself has no login.
+loki_listen_address: "{{ ansible_facts['default_ipv4']['address'] }}"
+loki_alertmanager_url: http://127.0.0.1:9093
+loki_retention: 168h
+# Turn on once the correlator runs; until then its missing heartbeat would alert all day
+loki_expect_correlator: false

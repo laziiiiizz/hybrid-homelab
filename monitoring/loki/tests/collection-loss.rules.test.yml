@@ -1,0 +1,113 @@
+# HL-03 rule tests. Run by `python -m hl_replay rule-test` against a real Loki
+# (the replay stack). Times are offsets from a base about 3 hours in the past.
+rule_files:
+  - ../rules/collection-loss.rules.yml
+
+tests:
+  - name: total silence fires after 5 minutes of silence and not before
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4768", host: dc01}
+        from: 0m
+        to: 10m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+      - eval_time: 14m59s
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+      - eval_time: 15m1s
+        alertname: WindowsEventCollectionLost
+        exp_alerts:
+          - exp_labels: {source: windowsevent, severity: critical, category: collection}
+      - eval_time: 40m
+        alertname: WindowsEventCollectionLost
+        exp_alerts:
+          - exp_labels: {source: windowsevent, severity: critical, category: collection}
+
+  - name: a steady stream with 4-minute gaps never fires
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4624", host: dc01}
+        from: 0m
+        to: 60m
+        every: 4m
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+      - eval_time: 59m59s
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+
+  - name: events from another source do not count as Windows events
+    input_streams:
+      - labels: {source: linuxauth, host: lnx01}
+        from: 0m
+        to: 20m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: WindowsEventCollectionLost
+        exp_alerts:
+          - exp_labels: {source: windowsevent, severity: critical, category: collection}
+
+  - name: any event ID keeps the stream alive, not only group changes
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4768", host: dc01}
+        from: 0m
+        to: 5m
+        every: 1m
+      - labels: {source: windowsevent, event_id: "4728", host: dc01}
+        from: 8m
+        to: 8m
+        every: 1m
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+      - eval_time: 13m1s
+        alertname: WindowsEventCollectionLost
+        exp_alerts:
+          - exp_labels: {source: windowsevent, severity: critical, category: collection}
+
+  - name: one silent host among two fires per host only after 5 minutes
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4768", host: dc01}
+        from: 0m
+        to: 30m
+        every: 30s
+      - labels: {source: windowsevent, event_id: "4768", host: dc02}
+        from: 0m
+        to: 20m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 24m59s
+        alertname: WindowsEventHostSilent
+        exp_alerts: []
+      - eval_time: 25m1s
+        alertname: WindowsEventHostSilent
+        exp_alerts:
+          - exp_labels: {source: windowsevent, host: dc02, severity: critical, category: collection}
+      - eval_time: 25m1s
+        alertname: WindowsEventCollectionLost
+        exp_alerts: []
+
+  - name: a host silent for over an hour drops out of the per-host rule; the total rule still fires
+    input_streams:
+      - labels: {source: windowsevent, event_id: "4768", host: dc01}
+        from: 0m
+        to: 10m
+        every: 30s
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: WindowsEventHostSilent
+        exp_alerts:
+          - exp_labels: {source: windowsevent, host: dc01, severity: critical, category: collection}
+      - eval_time: 75m
+        alertname: WindowsEventHostSilent
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: WindowsEventCollectionLost
+        exp_alerts:
+          - exp_labels: {source: windowsevent, severity: critical, category: collection}

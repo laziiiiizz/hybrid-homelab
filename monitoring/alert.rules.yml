@@ -32,3 +32,13 @@ groups:
         annotations:
           summary: "{{ $labels.service }} is not running on {{ $labels.instance }}"
           runbook: runbooks/dns-failure.md
+
+      # Seen in the Prometheus UI, not delivered: the receiver of this alert is the one that is down
+      - alert: AlertmanagerUnreachable
+        expr: up{job="alertmanager"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Alertmanager on {{ $labels.instance }} has not answered a scrape for 2 minutes"
+          runbook: runbooks/alertmanager-down.md

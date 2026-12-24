@@ -22,14 +22,41 @@ run "only_ssh_from_admin_is_allowed_in" {
   command = plan
 
   assert {
-    condition     = length(azurerm_network_security_group.servers.security_rule) == 1
-    error_message = "The NSG must have exactly one custom inbound rule."
+    condition     = length(azurerm_network_security_group.servers.security_rule) == 3
+    error_message = "The NSG must have exactly three custom inbound rules: SSH, Loki allow, Loki deny."
   }
 
   assert {
     condition = alltrue([for r in azurerm_network_security_group.servers.security_rule :
-    r.destination_port_range == "22" && r.source_address_prefix == var.admin_cidr && r.access == "Allow"])
-    error_message = "The only allowed inbound rule is SSH from admin_cidr."
+      r.access != "Allow" || (r.destination_port_range == "22" && r.source_address_prefix == var.admin_cidr) ||
+    (r.destination_port_range == "3100" && r.source_address_prefix == "${output.dc_private_ip}/32")])
+    error_message = "Allowed inbound is only SSH from admin_cidr and Loki from the DC."
+  }
+
+  assert {
+    condition = alltrue([for r in azurerm_network_security_group.servers.security_rule :
+    !contains(["*", "Internet", "Any", "0.0.0.0/0"], r.source_address_prefix) || r.access == "Deny"])
+    error_message = "No allow rule may take traffic from any address or the Internet."
+  }
+}
+
+run "loki_accepts_only_the_dc_inside_the_vnet" {
+  command = plan
+
+  assert {
+    condition = length([for r in azurerm_network_security_group.servers.security_rule : r
+      if r.access == "Allow" && r.destination_port_range == "3100" &&
+      r.source_address_prefix == "${output.dc_private_ip}/32" &&
+    r.destination_address_prefix == azurerm_network_interface.linux.ip_configuration[0].private_ip_address]) == 1
+    error_message = "Loki (3100) must be allowed from the DC address to LNX01 only."
+  }
+
+  assert {
+    condition = length([for d in azurerm_network_security_group.servers.security_rule : d
+      if d.access == "Deny" && d.destination_port_range == "3100" && d.source_address_prefix == "VirtualNetwork" &&
+      alltrue([for a in azurerm_network_security_group.servers.security_rule :
+    a.priority < d.priority if a.access == "Allow" && a.destination_port_range == "3100"])]) == 1
+    error_message = "Every other VNet source must be denied 3100, after the DC allow rule."
   }
 }
 
@@ -131,6 +158,24 @@ run "recycle_bin_is_enabled_by_script" {
   assert {
     condition     = azurerm_virtual_machine_run_command.recycle_bin.source[0].script == file("${path.module}/../ad/Enable-LabRecycleBin.ps1")
     error_message = "The DC must turn on the AD Recycle Bin with ad/Enable-LabRecycleBin.ps1."
+  }
+}
+
+run "dc_logs_go_to_the_linux_server" {
+  command = plan
+
+  assert {
+    condition     = azurerm_virtual_machine_run_command.alloy.source[0].script == file("${path.module}/../ad/Install-Alloy.ps1")
+    error_message = "The DC must get Alloy from ad/Install-Alloy.ps1."
+  }
+
+  assert {
+    condition = { for p in azurerm_virtual_machine_run_command.alloy.parameter : p.name => p.value } == {
+      LokiAddress    = "10.20.1.20"
+      ConfigBase64   = filebase64("${path.module}/../monitoring/alloy/config.alloy")
+      PipelineBase64 = filebase64("${path.module}/../monitoring/alloy/hl_pipeline.alloy")
+    }
+    error_message = "Alloy must send to the Linux server with the config files the replay tests."
   }
 }
 

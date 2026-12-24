@@ -49,6 +49,32 @@ resource "azurerm_network_security_group" "servers" {
     source_address_prefix      = var.admin_cidr
     destination_address_prefix = local.linux_ip
   }
+
+  # Alloy on the DC pushes logs to Loki on LNX01; the default AllowVnetInBound would let any
+  # VNet host in, so the deny below narrows Loki to the DC alone
+  security_rule {
+    name                       = "allow-loki-from-dc"
+    priority                   = 200
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "3100"
+    source_address_prefix      = "${local.dc_ip}/32"
+    destination_address_prefix = local.linux_ip
+  }
+
+  security_rule {
+    name                       = "deny-loki-from-other-vnet-hosts"
+    priority                   = 210
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "3100"
+    source_address_prefix      = "VirtualNetwork"
+    destination_address_prefix = local.linux_ip
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "servers" {
