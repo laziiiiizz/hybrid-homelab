@@ -65,7 +65,7 @@ def parse_windows(raw: dict[str, Any]) -> NormalizedEvent:
         target = Principal(data["MemberName"], data["MemberSid"])
         group = Principal(data["TargetUserName"], data["TargetSid"], data["TargetDomainName"])
     elif "TargetSid" in data:
-        target = Principal(data["TargetUserName"], data["TargetSid"], data["TargetDomainName"])
+        target = Principal(data["TargetUserName"], data["TargetSid"], data.get("TargetDomainName"))
     elif "TargetUserName" in data:
         target = Principal(
             data["TargetUserName"], data.get("TargetUserSid"), data.get("TargetDomainName")

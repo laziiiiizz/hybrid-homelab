@@ -4,7 +4,7 @@
 2. Linux line formats other than sudo are representative upstream wording; confirm against the Linux host's journal. Distribution and version differences are not covered.
 3. Alloy's windowsevent log-line format is not in Grafana's documentation, so the mapping from a shipped line to this fixture shape is not built. HL-02 keeps only source, event_id and host labels, so LogQL rules will need line parsing.
 4. HL-DET-010 record-id gaps are opt-in per stream (`record_gap_streams`) because a filtered collector creates false gaps. Which component owns this check is not decided.
-5. HL-DET-008 counts 4625 and sshd failures only. Domain password guessing on DCs appears as 4771/4776, which are not parsed yet. No password-spraying view (one source, many accounts).
+5. HL-DET-008 counts 4625, sshd failures, 4771 with status 0x18 and 4776 with 0xC000006A or 0xC0000064. Each event type is counted on its own, because a DC writes 4625 and 4776 for the same bad logon; guesses spread across protocols can stay under the threshold. The 4771 and 4776 field lists are inferred, not checked against a real DC log. No password-spraying view (one source, many accounts).
 6. HL-DET-003 skips privileged groups (HL-DET-001 pages instead), so the correlator gets no approval check for Domain Admins changes.
 7. Host identity: dedupe and streams key on `host`, which must be a unique host name, never a role.
 8. Dedupe keeps the earliest copy; a conflicting copy raises HL-DET-011 but which copy is genuine is not decided.

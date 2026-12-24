@@ -7,7 +7,7 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -67,9 +67,9 @@ def test_damaged_bundle_fails(tmp_path: Path, damage, expect: str) -> None:  # t
     assert any(expect in p for p in bundle.verify(root))
 
 
-def test_symlink_in_bundle_fails(tmp_path: Path) -> None:
+def test_symlink_in_bundle_fails(tmp_path: Path, symlink: Callable[[Path, Path], None]) -> None:
     root = _bundle(tmp_path)
-    (root / "inputs" / "link").symlink_to(root / "report.md")
+    symlink(root / "inputs" / "link", root / "report.md")
     assert any("symbolic link" in p for p in bundle.verify(root))
 
 

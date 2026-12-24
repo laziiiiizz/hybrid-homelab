@@ -17,6 +17,8 @@ class Action(StrEnum):
     PASSWORD_RESET = "password_reset"  # noqa: S105
     LOGON_SUCCESS = "logon_success"
     LOGON_FAILURE = "logon_failure"
+    KERBEROS_PREAUTH_FAILURE = "kerberos_preauth_failure"
+    CREDENTIAL_VALIDATION = "credential_validation"
     AUDIT_POLICY_CHANGED = "audit_policy_changed"
     AUDIT_LOG_CLEARED = "audit_log_cleared"
     DSRM_PASSWORD_SET = "dsrm_password_set"  # noqa: S105
