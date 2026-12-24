@@ -1,0 +1,64 @@
+- name: Create the program folder
+  ansible.builtin.file:
+    path: /opt/alert-receiver
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The replay stack runs this same file
+- name: Copy the receiver
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/replay/webhook/receiver.py"
+    dest: /opt/alert-receiver/receiver.py
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alert receiver
+
+# Loopback only: Alertmanager on this host is the one sender
+- name: Install the service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/alert-receiver.service
+    content: |
+      [Unit]
+      Description=Records what Alertmanager delivers
+      Before=prometheus-alertmanager.service
+
+      [Service]
+      DynamicUser=true
+      StateDirectory=alert-receiver
+      Environment=HL_WEBHOOK_HOST=127.0.0.1
+      Environment=HL_WEBHOOK_PORT=8080
+      Environment=HL_WEBHOOK_LOG=/var/lib/alert-receiver/received.jsonl
+      ExecStart=/usr/bin/python3 -I /opt/alert-receiver/receiver.py
+      Restart=always
+      RestartSec=5s
+      NoNewPrivileges=true
+      ProtectSystem=strict
+      ProtectHome=true
+      PrivateTmp=true
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alert receiver
+
+- name: Run the receiver
+  ansible.builtin.systemd:
+    name: alert-receiver
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: lab_manage_services | bool
+
+- name: Check that the receiver answers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/healthz
+  register: alert_receiver_health
+  until: alert_receiver_health.status == 200
+  retries: 6
+  delay: 5
+  when: lab_manage_services | bool

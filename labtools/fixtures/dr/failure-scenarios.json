@@ -1,0 +1,127 @@
+{
+  "status": "PROPOSED",
+  "synthetic": true,
+  "scenarios": [
+    {
+      "id": "DR-01",
+      "failure": "Domain controller VM lost or corrupted",
+      "detection": "LDAP probe fails; collector heartbeat silence (HL-DET-010)",
+      "recovery": "Rebuild from code, restore directory export, reapply audit baseline",
+      "acceptance": [
+        {
+          "metric": "rto_minutes",
+          "op": "<=",
+          "threshold": 120
+        },
+        {
+          "metric": "membership_checks_passed",
+          "op": ">=",
+          "threshold": 4
+        }
+      ],
+      "evidence": [
+        "restore record",
+        "probe outputs",
+        "timings"
+      ],
+      "tracked_by": "HL-10"
+    },
+    {
+      "id": "DR-02",
+      "failure": "Linux log host lost",
+      "detection": "Alertmanager receives no data; heartbeat silence",
+      "recovery": "Rebuild host from code; logs since last backup accepted as lost",
+      "acceptance": [
+        {
+          "metric": "rto_minutes",
+          "op": "<=",
+          "threshold": 60
+        },
+        {
+          "metric": "replay_fixture_alerts_match",
+          "op": "==",
+          "threshold": 1
+        }
+      ],
+      "evidence": [
+        "restore record",
+        "replay output"
+      ],
+      "tracked_by": "HL-01"
+    },
+    {
+      "id": "DR-03",
+      "failure": "Infrastructure state file lost or corrupted",
+      "detection": "Plan shows full re-create; state hash mismatch",
+      "recovery": "Restore newest verified state snapshot; plan must show no changes",
+      "acceptance": [
+        {
+          "metric": "plan_changes",
+          "op": "==",
+          "threshold": 0
+        },
+        {
+          "metric": "rpo_hours",
+          "op": "<=",
+          "threshold": 24
+        }
+      ],
+      "evidence": [
+        "verify-set report",
+        "plan output"
+      ],
+      "tracked_by": "none yet"
+    },
+    {
+      "id": "DR-04",
+      "failure": "Backup set silently corrupted",
+      "detection": "verify-set reports SHA-256 mismatch",
+      "recovery": "Quarantine set; fall back to previous verified generation",
+      "acceptance": [
+        {
+          "metric": "corrupt_sets_accepted",
+          "op": "==",
+          "threshold": 0
+        }
+      ],
+      "evidence": [
+        "verify-set report"
+      ],
+      "tracked_by": "none yet"
+    },
+    {
+      "id": "DR-05",
+      "failure": "Backups stopped running",
+      "detection": "Retention check finds a missing day; RPO check fails",
+      "recovery": "Fix job; take a new set; verify",
+      "acceptance": [
+        {
+          "metric": "days_missing_in_window",
+          "op": "==",
+          "threshold": 0
+        }
+      ],
+      "evidence": [
+        "retention report"
+      ],
+      "tracked_by": "none yet"
+    },
+    {
+      "id": "DR-06",
+      "failure": "Revoked access restored by a restore or sync",
+      "detection": "Revocation verdict RESTORED after restore",
+      "recovery": "Re-apply revocation; record the restore as the cause",
+      "acceptance": [
+        {
+          "metric": "restored_revocations",
+          "op": "==",
+          "threshold": 0
+        }
+      ],
+      "evidence": [
+        "revocation report before and after restore"
+      ],
+      "tracked_by": "identity lab correlator (separate repo)"
+    }
+  ]
+}

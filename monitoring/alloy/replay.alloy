@@ -1,0 +1,25 @@
+// Offline replay only (HL-01): receives recorded windowsevent lines over the Loki push API
+// instead of reading the Security log, then runs the same pipeline as DC01.
+import.file "hl" {
+	filename = "/etc/alloy/hl_pipeline.alloy"
+}
+
+loki.source.api "replay" {
+	http {
+		listen_address = "0.0.0.0"
+		listen_port    = 3500
+	}
+	forward_to = [hl.security_pipeline.replay.receiver]
+}
+
+hl.security_pipeline "replay" {
+	forward_to = [loki.write.replay.receiver]
+	host       = sys.env("HL_REPLAY_HOST")
+}
+
+loki.write "replay" {
+	endpoint {
+		url       = "http://lnx01:3100/loki/api/v1/push"
+		tenant_id = "replay"
+	}
+}

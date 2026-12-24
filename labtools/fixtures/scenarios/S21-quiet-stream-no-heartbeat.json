@@ -1,0 +1,31 @@
+{
+  "scenario_id": "S21-quiet-stream-no-heartbeat",
+  "title": "auth events 2 h apart, no heartbeats: not collection loss",
+  "synthetic": true,
+  "evaluate_until": "2026-01-05T18:00:00.000000Z",
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s21-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sudo: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status alloy"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s21-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T16:00:00.000000Z",
+      "line": "sudo: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status alloy"
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": [
+      "HL-DET-010",
+      "HL-DET-009"
+    ]
+  }
+}

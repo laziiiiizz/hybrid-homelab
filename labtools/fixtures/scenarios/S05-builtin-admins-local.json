@@ -1,0 +1,76 @@
+{
+  "scenario_id": "S05-builtin-admins-local",
+  "title": "4732: member added to Builtin Administrators on a member server",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s05-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4732,
+        "Channel": "Security",
+        "Computer": "srv01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 5001
+      },
+      "EventData": {
+        "MemberName": "CN=svc.backup,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1601",
+        "TargetUserName": "Administrators",
+        "TargetDomainName": "Builtin",
+        "TargetSid": "S-1-5-32-544",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s05-e2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4733,
+        "Channel": "Security",
+        "Computer": "srv01.lab.example",
+        "TimeCreated": "2026-01-05T14:15:00.000000Z",
+        "EventRecordID": 5002
+      },
+      "EventData": {
+        "MemberName": "CN=svc.backup,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1601",
+        "TargetUserName": "Administrators",
+        "TargetDomainName": "Builtin",
+        "TargetSid": "S-1-5-32-544",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-001",
+        "evidence": [
+          "s05-e1"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-002",
+        "evidence": [
+          "s05-e2"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-003"
+    ]
+  }
+}

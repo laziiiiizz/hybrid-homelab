@@ -1,0 +1,120 @@
+{
+  "schema": "hl-rto-drill/1",
+  "drill_id": "rto-timeout",
+  "synthetic": false,
+  "mode": "execute",
+  "change_approval": "CHG-x",
+  "payment_group_owner": "HR",
+  "clock": {
+    "source": "UTC on the host running this script",
+    "offset_to_dc_s": null
+  },
+  "timeout_s": 60,
+  "steps": [
+    {
+      "name": "drill_start",
+      "at": "2026-12-20T02:12:59.832Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "destroy_plan_checked",
+      "at": "2026-12-20T02:12:59.834Z",
+      "ok": true,
+      "detail": "2 resources"
+    },
+    {
+      "name": "destroy_start",
+      "at": "2026-12-20T02:12:59.834Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "destroy_end",
+      "at": "2026-12-20T02:12:59.835Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "apply_start",
+      "at": "2026-12-20T02:12:59.835Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "apply_end",
+      "at": "2026-12-20T02:12:59.836Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sync_start",
+      "at": "2026-12-20T02:12:59.837Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sync_end",
+      "at": "2026-12-20T02:12:59.837Z",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checks_timeout",
+      "at": "2026-12-20T02:13:59.853Z",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "checks": [
+    {
+      "id": "M1",
+      "name": "Linux-Admins holds exactly the active Systems Administrators",
+      "first_passed_at": "2026-12-20T02:12:59.838Z",
+      "attempts": 4,
+      "passed": true,
+      "last_detail": "M2 missing one clerk"
+    },
+    {
+      "id": "M2",
+      "name": "Payments-Initiate holds exactly the expected clerks",
+      "first_passed_at": null,
+      "attempts": 4,
+      "passed": false,
+      "last_detail": "M2 missing one clerk"
+    },
+    {
+      "id": "M3",
+      "name": "Payments-Approve holds exactly the expected approvers",
+      "first_passed_at": "2026-12-20T02:12:59.838Z",
+      "attempts": 4,
+      "passed": true,
+      "last_detail": "M2 missing one clerk"
+    },
+    {
+      "id": "M4",
+      "name": "Every active employee is in exactly their GG-<Department> group",
+      "first_passed_at": "2026-12-20T02:12:59.838Z",
+      "attempts": 4,
+      "passed": true,
+      "last_detail": "M2 missing one clerk"
+    }
+  ],
+  "allowed_destroy": [
+    "azurerm_windows_virtual_machine.dc",
+    "azurerm_virtual_machine_run_command.promote_dc",
+    "time_sleep.dc_reboot",
+    "azurerm_virtual_machine_run_command.dc_dns",
+    "azurerm_virtual_network_dns_servers.lab",
+    "azurerm_virtual_machine_run_command.account_policy",
+    "azurerm_virtual_machine_run_command.audit_policy",
+    "azurerm_virtual_machine_run_command.windows_exporter",
+    "azurerm_virtual_machine_run_command.recycle_bin",
+    "azurerm_dev_test_global_vm_shutdown_schedule.dc"
+  ],
+  "planned_destroy": [
+    "azurerm_windows_virtual_machine.dc",
+    "azurerm_virtual_machine_run_command.promote_dc"
+  ],
+  "result": "TIMEOUT"
+}

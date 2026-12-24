@@ -1,0 +1,67 @@
+{
+ "note": "What the webhook must receive in one replay run, and nothing else.",
+ "notifications": [
+  {
+   "route": "collection",
+   "status": "firing",
+   "alertname": "WindowsEventCollectionLost",
+   "labels": {
+    "source": "windowsevent",
+    "severity": "critical",
+    "category": "collection"
+   }
+  },
+  {
+   "route": "collection",
+   "status": "resolved",
+   "alertname": "WindowsEventCollectionLost",
+   "labels": {
+    "source": "windowsevent"
+   }
+  },
+  {
+   "route": "detections",
+   "status": "firing",
+   "alertname": "UnauthorizedAccessChange",
+   "labels": {
+    "verdict": "UNAUTHORIZED_ACTOR",
+    "event_record_id": "5001",
+    "target_sid": "S-1-5-21-1000000001-2000000002-3000000003-512",
+    "member_sid": "S-1-5-21-1000000001-2000000002-3000000003-1142",
+    "host": "dc01"
+   }
+  },
+  {
+   "route": "detections",
+   "status": "firing",
+   "alertname": "UnauthorizedAccessChange",
+   "labels": {
+    "verdict": "UNMATCHED_SERVICE_ACCOUNT",
+    "event_record_id": "5003",
+    "target_sid": "S-1-5-32-544",
+    "member_sid": "S-1-5-21-1000000001-2000000002-3000000003-1113",
+    "host": "dc01"
+   }
+  }
+ ],
+ "never": [
+  "WindowsEventHostSilent"
+ ],
+ "loki": {
+  "labels": [
+   "event_id",
+   "host",
+   "source"
+  ],
+  "event_ids": [
+   "4728",
+   "4729",
+   "4732",
+   "4768"
+  ],
+  "dropped_record_ids": [
+   5005,
+   5006
+  ]
+ }
+}

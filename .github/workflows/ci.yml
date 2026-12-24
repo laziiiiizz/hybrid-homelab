@@ -13,6 +13,9 @@ jobs:
     container: mcr.microsoft.com/powershell@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The image ships without time zone data; Test-LabSession needs it to find the shutdown zone
+      - name: Install time zone data
+        run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tzdata
       - name: Lint and test
         shell: pwsh
         run: |
@@ -27,6 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PROM: prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+      # Same image and digest as monitoring/replay/docker-compose.yml
+      AM: prom/alertmanager@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36 # v0.35.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # promtool runs from the image on the runner; busybox can't run the checkout step
@@ -34,11 +39,39 @@ jobs:
         run: |
           docker run --rm -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool "$PROM" check config prometheus.yml
           docker run --rm -v "$PWD/monitoring:/m:ro" -w /m/tests --entrypoint promtool "$PROM" test rules alert.rules.test.yml
+      - name: Alertmanager config check
+        run: docker run --rm -v "$PWD/monitoring/alertmanager:/am:ro" --entrypoint amtool "$AM" check-config /am/alertmanager.yml
       - name: Every alert links to a runbook that exists
         run: |
-          grep -oE 'runbook: \S+' monitoring/alert.rules.yml | cut -d' ' -f2 | sort -u | while read -r f; do
+          grep -ohE 'runbook: \S+' monitoring/alert.rules.yml monitoring/loki/rules/*.yml monitoring/loki/correlator/*.yml | cut -d' ' -f2 | sort -u | while read -r f; do
             test -f "$f" || { echo "missing runbook: $f"; exit 1; }
           done
+
+  labtools:
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONPATH: labtools/src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the test tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest==9.2.0 PyYAML==6.0.3 ruff==0.17.8
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Lint and unit tests
+        run: |
+          ruff check labtools
+          ruff format --check labtools
+          python -m pytest -q labtools/tests
+      # Recorded events through the real Alloy, Loki and Alertmanager; needs a freshly started stack
+      - name: Replay
+        run: |
+          docker compose -f monitoring/replay/docker-compose.yml up -d
+          python -m hl_replay replay monitoring/replay/fixtures
+      - name: Rule and route tests against the stack
+        run: |
+          for t in monitoring/loki/tests/*.yml; do python -m hl_replay rule-test "$t"; done
+          HL_REPLAY_STACK=1 python -m pytest -q labtools/tests/test_stack.py
 
   ansible:
     runs-on: ubuntu-24.04
@@ -89,6 +122,7 @@ jobs:
             '"azurerm_virtual_machine_run_command.audit_policy" -> "azurerm_virtual_machine_run_command.account_policy"' \
             '"azurerm_virtual_machine_run_command.windows_exporter" -> "azurerm_virtual_machine_run_command.audit_policy"' \
             '"azurerm_virtual_machine_run_command.recycle_bin" -> "azurerm_virtual_machine_run_command.windows_exporter"' \
+            '"azurerm_virtual_machine_run_command.alloy" -> "azurerm_virtual_machine_run_command.recycle_bin"' \
             '"azurerm_virtual_machine_run_command.dc_dns" -> "time_sleep.dc_reboot"' \
             '"time_sleep.dc_reboot" -> "azurerm_virtual_machine_run_command.promote_dc"'; do
             grep -qF "$edge" <<< "$graph" || { echo "missing: $edge"; exit 1; }

@@ -1,0 +1,41 @@
+{
+  "scenario_id": "S08-dsrm",
+  "title": "4794: DSRM administrator password set attempt",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s08-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4794,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "Workstation": "DC",
+        "Status": "0x0"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-006",
+        "evidence": [
+          "s08-e1"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-005"
+    ]
+  }
+}

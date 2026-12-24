@@ -1,0 +1,435 @@
+[
+ {
+  "offset_s": 0,
+  "event_id": 4768,
+  "record_id": 4001,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user00",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1100",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 30,
+  "event_id": 4768,
+  "record_id": 4002,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user02",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1102",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 60,
+  "event_id": 4768,
+  "record_id": 4003,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user04",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1104",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 90,
+  "event_id": 4768,
+  "record_id": 4004,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user06",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1106",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 120,
+  "event_id": 4768,
+  "record_id": 4005,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user01",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1101",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 150,
+  "event_id": 4768,
+  "record_id": 4006,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user03",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1103",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 180,
+  "event_id": 4768,
+  "record_id": 4007,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user05",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1105",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 210,
+  "event_id": 4768,
+  "record_id": 4008,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user00",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1100",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 240,
+  "event_id": 4768,
+  "record_id": 4009,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user02",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1102",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 270,
+  "event_id": 4768,
+  "record_id": 4010,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user04",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1104",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 300,
+  "event_id": 4768,
+  "record_id": 4011,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user06",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1106",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 330,
+  "event_id": 4768,
+  "record_id": 4012,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user01",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1101",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 360,
+  "event_id": 4768,
+  "record_id": 4013,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user03",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1103",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 390,
+  "event_id": 4768,
+  "record_id": 4014,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user05",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1105",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 420,
+  "event_id": 4768,
+  "record_id": 4015,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user00",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1100",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 450,
+  "event_id": 4768,
+  "record_id": 4016,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user02",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1102",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 480,
+  "event_id": 4768,
+  "record_id": 4017,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user04",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1104",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 510,
+  "event_id": 4768,
+  "record_id": 4018,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user06",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1106",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 540,
+  "event_id": 4768,
+  "record_id": 4019,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user01",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1101",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 570,
+  "event_id": 4768,
+  "record_id": 4020,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user03",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1103",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 600,
+  "event_id": 4768,
+  "record_id": 4021,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user05",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1105",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 630,
+  "event_id": 4768,
+  "record_id": 4022,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user00",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1100",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 660,
+  "event_id": 4768,
+  "record_id": 4023,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user02",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1102",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 690,
+  "event_id": 4768,
+  "record_id": 4024,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user04",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1104",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 720,
+  "event_id": 4768,
+  "record_id": 4025,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user06",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1106",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 750,
+  "event_id": 4768,
+  "record_id": 4026,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user01",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1101",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 780,
+  "event_id": 4768,
+  "record_id": 4027,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user03",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1103",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 810,
+  "event_id": 4768,
+  "record_id": 4028,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user05",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1105",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 840,
+  "event_id": 4768,
+  "record_id": 4029,
+  "synthetic": true,
+  "data": {
+   "TargetUserName": "user00",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1100",
+   "IpAddress": "::ffff:10.20.0.5"
+  },
+  "note": "routine Kerberos TGT, keeps the stream busy"
+ },
+ {
+  "offset_s": 300,
+  "event_id": 4728,
+  "record_id": 5001,
+  "synthetic": true,
+  "note": "R1 add to Domain Admins, no approval -> UNAUTHORIZED_ACTOR",
+  "data": {
+   "MemberName": "CN=E1042,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",
+   "MemberSid": "S-1-5-21-1000000001-2000000002-3000000003-1142",
+   "TargetUserName": "Domain Admins",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-512",
+   "TargetDomainName": "CORP",
+   "SubjectUserName": "lab.admin",
+   "SubjectUserSid": "S-1-5-21-1000000001-2000000002-3000000003-1104",
+   "SubjectDomainName": "CORP"
+  }
+ },
+ {
+  "offset_s": 360,
+  "event_id": 4728,
+  "record_id": 5002,
+  "synthetic": true,
+  "note": "R2 approved add to Linux-Admins by midPoint -> AUTHORIZED",
+  "data": {
+   "MemberName": "CN=E1007,OU=IT,OU=Users,OU=Corp,DC=corp,DC=lab",
+   "MemberSid": "S-1-5-21-1000000001-2000000002-3000000003-1107",
+   "TargetUserName": "Linux-Admins",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1201",
+   "TargetDomainName": "CORP",
+   "SubjectUserName": "svc-midpoint",
+   "SubjectUserSid": "S-1-5-21-1000000001-2000000002-3000000003-1302",
+   "SubjectDomainName": "CORP"
+  }
+ },
+ {
+  "offset_s": 420,
+  "event_id": 4732,
+  "record_id": 5003,
+  "synthetic": true,
+  "note": "R3 midPoint service account adds outside midPoint -> UNMATCHED_SERVICE_ACCOUNT",
+  "data": {
+   "MemberName": "CN=E1013,OU=IT,OU=Users,OU=Corp,DC=corp,DC=lab",
+   "MemberSid": "S-1-5-21-1000000001-2000000002-3000000003-1113",
+   "TargetUserName": "Administrators",
+   "TargetSid": "S-1-5-32-544",
+   "TargetDomainName": "CORP",
+   "SubjectUserName": "svc-midpoint",
+   "SubjectUserSid": "S-1-5-21-1000000001-2000000002-3000000003-1302",
+   "SubjectDomainName": "CORP"
+  }
+ },
+ {
+  "offset_s": 480,
+  "event_id": 4729,
+  "record_id": 5004,
+  "synthetic": true,
+  "note": "R4 reviewed revocation from Payments-Approve -> AUTHORIZED",
+  "data": {
+   "MemberName": "CN=E1021,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",
+   "MemberSid": "S-1-5-21-1000000001-2000000002-3000000003-1121",
+   "TargetUserName": "Payments-Approve",
+   "TargetSid": "S-1-5-21-1000000001-2000000002-3000000003-1202",
+   "TargetDomainName": "CORP",
+   "SubjectUserName": "svc-midpoint",
+   "SubjectUserSid": "S-1-5-21-1000000001-2000000002-3000000003-1302",
+   "SubjectDomainName": "CORP"
+  }
+ },
+ {
+  "offset_s": 540,
+  "event_id": 4688,
+  "record_id": 5005,
+  "synthetic": true,
+  "data": {
+   "NewProcessName": "C:\\\\Windows\\\\System32\\\\cmd.exe"
+  },
+  "note": "R5 process creation: not on the allow list, the pipeline must drop it"
+ },
+ {
+  "offset_s": 545,
+  "event_id": null,
+  "record_id": 5006,
+  "synthetic": true,
+  "note": "R6 line with no event_id: the pipeline must drop it"
+ }
+]

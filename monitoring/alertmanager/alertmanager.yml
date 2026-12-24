@@ -1,0 +1,62 @@
+# Alertmanager on LNX01, next to Loki and the alert receiver (127.0.0.1).
+# Senders: the Loki ruler (collection loss) and the identity lab's correlator (verdicts, see
+# docs/detection-contract.md). No email, chat or ticket receiver is connected.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: lab-webhook-other
+  group_by: [alertname, source, host]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # One notification per verdict: grouping would hide individual changes and skew latency.
+    - receiver: lab-webhook-detections
+      matchers:
+        - alertname = "UnauthorizedAccessChange"
+      group_by: ["..."]
+      group_wait: 1s
+      group_interval: 1m
+      repeat_interval: 1h
+
+    - receiver: lab-webhook-collection
+      matchers:
+        - category = "collection"
+      group_wait: 10s
+      group_interval: 1m
+      # Alertmanager keeps its notification log across restarts. If a resolve is lost in a
+      # restart, the next outage of the same kind is only sent again after this interval.
+      repeat_interval: 10m
+
+    # A silent correlator means approvals are no longer checked.
+    - receiver: lab-webhook-collection
+      matchers:
+        - alertname = "CorrelatorHeartbeatMissing"
+      group_wait: 10s
+      group_interval: 1m
+      # Alertmanager keeps its notification log across restarts. If a resolve is lost in a
+      # restart, the next outage of the same kind is only sent again after this interval.
+      repeat_interval: 10m
+
+inhibit_rules:
+  # When every Windows event is missing, the per-host rule repeats the same news.
+  - source_matchers:
+      - alertname = "WindowsEventCollectionLost"
+    target_matchers:
+      - alertname = "WindowsEventHostSilent"
+    equal: [source]
+
+receivers:
+  - name: lab-webhook-detections
+    webhook_configs:
+      - url: http://127.0.0.1:8080/alerts/detections
+        send_resolved: true
+  - name: lab-webhook-collection
+    webhook_configs:
+      - url: http://127.0.0.1:8080/alerts/collection
+        send_resolved: true
+  - name: lab-webhook-other
+    webhook_configs:
+      - url: http://127.0.0.1:8080/alerts/other
+        send_resolved: true

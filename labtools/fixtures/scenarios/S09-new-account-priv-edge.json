@@ -1,0 +1,74 @@
+{
+  "scenario_id": "S09-new-account-priv-edge",
+  "title": "4720 then Domain Admins add exactly 3600 s later (inclusive)",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s09-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4720,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "TargetUserName": "new.hire",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1701",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "SamAccountName": "new.hire"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s09-e2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4728,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T15:00:00.000000Z",
+        "EventRecordID": 1002
+      },
+      "EventData": {
+        "MemberName": "CN=new.hire,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1701",
+        "TargetUserName": "Domain Admins",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-512",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-007",
+        "severity": "critical",
+        "evidence": [
+          "s09-e1",
+          "s09-e2"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-001",
+        "evidence": [
+          "s09-e2"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}

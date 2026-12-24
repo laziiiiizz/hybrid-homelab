@@ -1,0 +1,77 @@
+{
+  "scenario_id": "S03-watched-group-change",
+  "title": "4756/4757: payment-approver group add and remove",
+  "synthetic": true,
+  "config": {
+    "watched_group_sids": [
+      "S-1-5-21-1111111111-2222222222-3333333333-1201"
+    ]
+  },
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s03-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4756,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "MemberName": "CN=a.lee,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1502",
+        "TargetUserName": "payment-approvers",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s03-e2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4757,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:10:00.000000Z",
+        "EventRecordID": 1002
+      },
+      "EventData": {
+        "MemberName": "CN=a.lee,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1502",
+        "TargetUserName": "payment-approvers",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-003",
+        "count": 2,
+        "evidence": [
+          "s03-e1"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-001",
+      "HL-DET-002"
+    ]
+  }
+}

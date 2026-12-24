@@ -1,0 +1,10 @@
+empNo,givenName,familyName,email,department,title,managerEmpNo,status,hireDate,terminationDate
+E1001,Ava,Garcia,ava.garcia@example.com,Finance,Accounts Payable Clerk,E1003,Active,2019-02-01,
+E1002,Ben,Okafor,ben.okafor@example.com,Finance,Payments Analyst,E1003,Terminated,2020-05-11,2026-02-15
+E1003,Cara,Lind,cara.lind@example.com,Finance,Controller,,Active,2015-09-01,
+E1004,Dev,Patel,dev.patel@example.com,IT,Systems Engineer,E1006,Active,2021-03-15,
+E1005,Eli,Moreau,eli.moreau@example.com,Operations,Operations Manager,,Active,2016-01-04,
+E1006,Fay,Chen,fay.chen@example.com,IT,IT Manager,,Active,2014-07-01,
+E1007,Gus,Ruiz,gus.ruiz@example.com,IT,Systems Administrator,E1006,Terminated,2018-10-01,2026-01-10
+E1008,Hana,Sato,hana.sato@example.com,HR,HR Manager,,Active,2026-02-16,
+E1009,Ivo,Novak,ivo.novak@example.com,Finance,Treasury Analyst,E1003,Terminated,2022-04-01,2026-03-15

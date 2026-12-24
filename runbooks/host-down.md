@@ -13,7 +13,7 @@
 ## Fix
 - VM off: start it and check why it stopped (host memory pressure, Windows update reboot).
 - Exporter stopped: start it, then read its log for the reason before closing the alert.
-- Firewall: confirm the exporter port is still allowed from `mon01`.
+- Firewall: confirm the exporter port is still allowed from `lnx01`.
 
 ## Close
 The alert clears after the next successful scrape. Note the cause in the change log.

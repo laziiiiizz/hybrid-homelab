@@ -197,6 +197,35 @@ resource "azurerm_virtual_machine_run_command" "recycle_bin" {
   depends_on = [azurerm_virtual_machine_run_command.windows_exporter]
 }
 
+# Sends the DC's Security log to Loki on the Linux server, which is built later in the same apply
+resource "azurerm_virtual_machine_run_command" "alloy" {
+  name               = "alloy-dc01"
+  location           = azurerm_resource_group.lab.location
+  virtual_machine_id = azurerm_windows_virtual_machine.dc.id
+  tags               = local.tags
+
+  source {
+    script = file("${path.module}/../ad/Install-Alloy.ps1")
+  }
+
+  parameter {
+    name  = "LokiAddress"
+    value = local.linux_ip
+  }
+
+  parameter {
+    name  = "ConfigBase64"
+    value = filebase64("${path.module}/../monitoring/alloy/config.alloy")
+  }
+
+  parameter {
+    name  = "PipelineBase64"
+    value = filebase64("${path.module}/../monitoring/alloy/hl_pipeline.alloy")
+  }
+
+  depends_on = [azurerm_virtual_machine_run_command.recycle_bin]
+}
+
 resource "azurerm_dev_test_global_vm_shutdown_schedule" "dc" {
   virtual_machine_id    = azurerm_windows_virtual_machine.dc.id
   location              = azurerm_resource_group.lab.location

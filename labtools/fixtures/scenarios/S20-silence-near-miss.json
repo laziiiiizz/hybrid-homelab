@@ -1,0 +1,30 @@
+{
+  "scenario_id": "S20-silence-near-miss",
+  "title": "heartbeats with a 299 s gap; evaluated 299 s after the last",
+  "synthetic": true,
+  "evaluate_until": "2026-01-05T14:09:58.000000Z",
+  "events": [
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s20-h0",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:00:00.000000Z"
+    },
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s20-h1",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:04:59.000000Z"
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": [
+      "HL-DET-010"
+    ]
+  }
+}

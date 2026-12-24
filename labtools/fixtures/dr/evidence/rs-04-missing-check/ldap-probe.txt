@@ -1,0 +1,1 @@
+LDAP bind ok on dc01.lab.example

@@ -1,0 +1,46 @@
+{
+  "scenario_id": "S04-priv-remove",
+  "title": "4729: member removed from Domain Admins",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s04-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4729,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "MemberName": "CN=j.doe,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1501",
+        "TargetUserName": "Domain Admins",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-512",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-002",
+        "severity": "low",
+        "evidence": [
+          "s04-e1"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-001"
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+# Prometheus is on the same host, so nothing else needs to reach Alertmanager
+alertmanager_listen: "127.0.0.1:9093"
+alertmanager_storage: /var/lib/prometheus/alertmanager

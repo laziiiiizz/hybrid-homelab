@@ -1,0 +1,2 @@
+# Fixtures are checked by hash, so checkout must not convert line endings
+labtools/fixtures/** -text

@@ -1,0 +1,30 @@
+{
+  "scenario_id": "S22-sudo-accepted",
+  "title": "sudo accepted commands raise nothing",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s22-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sudo: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status alloy"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s22-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:05.000000Z",
+      "line": "sudo: bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/systemctl status alloy"
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": [
+      "HL-DET-009",
+      "HL-DET-001"
+    ]
+  }
+}

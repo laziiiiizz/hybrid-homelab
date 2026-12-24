@@ -1,0 +1,68 @@
+- name: Install Alertmanager
+  ansible.builtin.apt:
+    name: prometheus-alertmanager
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+# Same source as CI: amtool checks this file and routes.test.yml before it ships
+- name: Copy the routing config
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/alertmanager/alertmanager.yml"
+    dest: /etc/prometheus/alertmanager.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alertmanager
+
+# Loopback only, and the HA cluster port off: a single node has no peers to gossip with
+- name: Set the listen address and storage path
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-alertmanager
+    content: |
+      ARGS="--web.listen-address={{ alertmanager_listen }} --cluster.listen-address= --storage.path={{ alertmanager_storage }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart alertmanager
+
+- name: Keep silences and notification state across restarts
+  ansible.builtin.file:
+    path: "{{ alertmanager_storage }}"
+    state: directory
+    owner: prometheus
+    group: prometheus
+    mode: "0750"
+
+- name: Create the systemd drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-alertmanager.service.d
+    state: directory
+    mode: "0755"
+
+# The packaged unit restarts only on failure; a clean exit would leave alerting off
+- name: Restart Alertmanager whenever it stops
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/prometheus-alertmanager.service.d/restart.conf
+    content: |
+      [Service]
+      Restart=always
+      RestartSec=5s
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart alertmanager
+
+- name: Check the config before Alertmanager reloads it
+  ansible.builtin.command: amtool check-config /etc/prometheus/alertmanager.yml
+  changed_when: false
+
+- name: Run Alertmanager
+  ansible.builtin.service:
+    name: prometheus-alertmanager
+    state: started
+    enabled: true
+  when: lab_manage_services | bool

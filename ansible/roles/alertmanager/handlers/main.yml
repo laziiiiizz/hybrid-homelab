@@ -1,0 +1,10 @@
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: lab_manage_services | bool
+
+- name: Restart alertmanager
+  ansible.builtin.service:
+    name: prometheus-alertmanager
+    state: restarted
+  when: lab_manage_services | bool

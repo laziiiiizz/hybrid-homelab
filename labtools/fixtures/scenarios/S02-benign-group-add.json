@@ -1,0 +1,70 @@
+{
+  "scenario_id": "S02-benign-group-add",
+  "title": "4728: member added to an unwatched, unprivileged group",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s02-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4728,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "MemberName": "CN=j.doe,OU=Staff,DC=lab,DC=example",
+        "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1501",
+        "TargetUserName": "lab-printers",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "PrivilegeList": "-"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s02-e0",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4719,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T13:59:50.000000Z",
+        "EventRecordID": 1000
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-5-18",
+        "SubjectUserName": "DC$",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3e7",
+        "CategoryId": "%%8274",
+        "SubcategoryId": "%%12807",
+        "SubcategoryGuid": "{0CCE9223-69AE-11D9-BED3-505054503030}",
+        "AuditPolicyChanges": "%%8449"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-004",
+        "severity": "low",
+        "evidence": [
+          "s02-e0"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-001",
+      "HL-DET-003"
+    ]
+  }
+}

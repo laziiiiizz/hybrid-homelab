@@ -1,0 +1,138 @@
+- name: Install unzip
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the loki user
+  ansible.builtin.user:
+    name: loki
+    system: true
+    home: /var/lib/loki
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the program and config folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /opt/loki
+    - /opt/loki/{{ loki_version }}
+    - /etc/loki
+    - /etc/loki/rules
+    # Without tenants Loki files everything, rules included, under the name "fake"
+    - /etc/loki/rules/fake
+
+- name: Create the data folder
+  ansible.builtin.file:
+    path: /var/lib/loki
+    state: directory
+    owner: loki
+    group: loki
+    mode: "0750"
+
+- name: Download the pinned release
+  ansible.builtin.get_url:
+    url: https://github.com/grafana/loki/releases/download/v{{ loki_version }}/loki-linux-amd64.zip
+    dest: /opt/loki/{{ loki_version }}/loki-linux-amd64.zip
+    checksum: sha256:{{ loki_sha256 }}
+    mode: "0644"
+
+- name: Unpack it
+  ansible.builtin.unarchive:
+    src: /opt/loki/{{ loki_version }}/loki-linux-amd64.zip
+    dest: /opt/loki/{{ loki_version }}
+    remote_src: true
+    creates: /opt/loki/{{ loki_version }}/loki-linux-amd64
+  notify: Restart loki
+
+- name: Write the config
+  ansible.builtin.template:
+    src: loki.yml.j2
+    dest: /etc/loki/loki.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart loki
+
+# Same files the replay stack loads and the rule tests cover
+- name: Copy the collection-loss rules
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/loki/rules/collection-loss.rules.yml"
+    dest: /etc/loki/rules/fake/collection-loss.rules.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart loki
+
+- name: Copy the correlator heartbeat rule
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../monitoring/loki/correlator/heartbeat.rules.yml"
+    dest: /etc/loki/rules/fake/heartbeat.rules.yml
+    owner: root
+    group: root
+    mode: "0644"
+  when: loki_expect_correlator | bool
+  notify: Restart loki
+
+- name: Remove the heartbeat rule when no correlator is expected
+  ansible.builtin.file:
+    path: /etc/loki/rules/fake/heartbeat.rules.yml
+    state: absent
+  when: not loki_expect_correlator | bool
+  notify: Restart loki
+
+- name: Check the config before Loki loads it
+  ansible.builtin.command: /opt/loki/{{ loki_version }}/loki-linux-amd64 -config.file=/etc/loki/loki.yml -verify-config
+  changed_when: false
+
+- name: Install the service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/loki.service
+    content: |
+      [Unit]
+      Description=Loki log store
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      User=loki
+      Group=loki
+      ExecStart=/opt/loki/{{ loki_version }}/loki-linux-amd64 -config.file=/etc/loki/loki.yml
+      Restart=always
+      RestartSec=5s
+      NoNewPrivileges=true
+      ProtectSystem=strict
+      ProtectHome=true
+      PrivateTmp=true
+      ReadWritePaths=/var/lib/loki
+
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart loki
+
+- name: Run Loki
+  ansible.builtin.systemd:
+    name: loki
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: lab_manage_services | bool
+
+- name: Wait until Loki is ready
+  ansible.builtin.uri:
+    url: http://{{ loki_listen_address }}:3100/ready
+  register: loki_ready
+  until: loki_ready.status == 200
+  retries: 24
+  delay: 5
+  when: lab_manage_services | bool

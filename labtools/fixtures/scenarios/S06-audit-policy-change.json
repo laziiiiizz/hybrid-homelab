@@ -1,0 +1,104 @@
+{
+  "scenario_id": "S06-audit-policy-change",
+  "title": "4719: admin removal (high), SYSTEM addition (low), SYSTEM removal (high)",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s06-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4719,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 1001
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e",
+        "CategoryId": "%%8274",
+        "SubcategoryId": "%%12807",
+        "SubcategoryGuid": "{0CCE9223-69AE-11D9-BED3-505054503030}",
+        "AuditPolicyChanges": "%%8448"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s06-e2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4719,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:01:00.000000Z",
+        "EventRecordID": 1002
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-5-18",
+        "SubjectUserName": "DC$",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3e7",
+        "CategoryId": "%%8274",
+        "SubcategoryId": "%%12807",
+        "SubcategoryGuid": "{0CCE9223-69AE-11D9-BED3-505054503030}",
+        "AuditPolicyChanges": "%%8449"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s06-e3",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4719,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:02:00.000000Z",
+        "EventRecordID": 1003
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-5-18",
+        "SubjectUserName": "DC$",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3e7",
+        "CategoryId": "%%8274",
+        "SubcategoryId": "%%12807",
+        "SubcategoryGuid": "{0CCE9223-69AE-11D9-BED3-505054503030}",
+        "AuditPolicyChanges": "%%8448, %%8450"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-004",
+        "severity": "high",
+        "evidence": [
+          "s06-e1"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-004",
+        "severity": "low",
+        "evidence": [
+          "s06-e2"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-004",
+        "severity": "high",
+        "evidence": [
+          "s06-e3"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-005"
+    ]
+  }
+}

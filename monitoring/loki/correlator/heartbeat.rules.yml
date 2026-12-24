@@ -1,0 +1,15 @@
+# Loaded only where the correlator runs (loki_expect_correlator in the loki role).
+# The correlator writes one line after each complete run, so a failed run is as loud as a dead one.
+groups:
+  - name: correlator
+    interval: 1m
+    rules:
+      - alert: CorrelatorHeartbeatMissing
+        expr: absent_over_time({source="correlator"}[5m])
+        for: 0m
+        labels:
+          severity: critical
+          category: collection
+        annotations:
+          summary: "No completed correlator run for 5 minutes: access changes are not being checked"
+          runbook: runbooks/correlator-silent.md

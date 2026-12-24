@@ -93,3 +93,23 @@ tests:
             exp_annotations:
               summary: "DNS is not running on dc01"
               runbook: runbooks/dns-failure.md
+
+  - name: Alertmanager down for 2 minutes fires, a 1-minute gap does not
+    interval: 1m
+    input_series:
+      - series: 'up{job="alertmanager", instance="localhost:9093"}'
+        values: "1 0 1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AlertmanagerUnreachable
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: AlertmanagerUnreachable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: alertmanager
+              instance: localhost:9093
+            exp_annotations:
+              summary: "Alertmanager on localhost:9093 has not answered a scrape for 2 minutes"
+              runbook: runbooks/alertmanager-down.md

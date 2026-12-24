@@ -1,0 +1,36 @@
+{
+  "schema": "hl-rto-drill/1",
+  "drill_id": "rto-dry",
+  "synthetic": false,
+  "mode": "dry-run",
+  "change_approval": "",
+  "payment_group_owner": "HR",
+  "clock": {
+    "source": "UTC on the host running this script",
+    "offset_to_dc_s": null
+  },
+  "timeout_s": 7200,
+  "steps": [],
+  "checks": [],
+  "allowed_destroy": [
+    "azurerm_windows_virtual_machine.dc",
+    "azurerm_virtual_machine_run_command.promote_dc",
+    "time_sleep.dc_reboot",
+    "azurerm_virtual_machine_run_command.dc_dns",
+    "azurerm_virtual_network_dns_servers.lab",
+    "azurerm_virtual_machine_run_command.account_policy",
+    "azurerm_virtual_machine_run_command.audit_policy",
+    "azurerm_virtual_machine_run_command.windows_exporter",
+    "azurerm_virtual_machine_run_command.recycle_bin",
+    "azurerm_dev_test_global_vm_shutdown_schedule.dc"
+  ],
+  "planned_destroy": [],
+  "result": "NOT_RUN",
+  "planned_steps": [
+    "terraform plan -destroy -target=azurerm_windows_virtual_machine.dc (stop if it removes anything outside AllowedDestroy)",
+    "terraform apply <saved destroy plan>   # RTO clock starts",
+    "terraform plan + apply <saved plan>    # only re-creates what was destroyed; DC01 promotes itself, DNS, policies",
+    "SyncAction                             # HR sync, e.g. ad/Sync-LabDirectory.ps1 -PaymentGroupOwner HR",
+    "MembershipCheck M1..M4 every 60 s, up to 120 min   # RTO clock stops when all pass"
+  ]
+}

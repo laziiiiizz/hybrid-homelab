@@ -1,0 +1,6 @@
+SamAccountName,AccountType,OwnerEmpNo,ExpiresOn,ApprovedPrivilegedGroups,Purpose
+adm.dpatel,admin,E1004,2026-09-30,S-1-5-21-1111111111-2222222222-3333333333-512,Separate admin account for E1004
+svc-sql,service,E1006,2026-12-31,,SQL engine
+svc-backup,service,E1007,2026-06-30,,Nightly backup job
+svc-report,service,E1004,2026-01-31,,Report server
+bg-admin,break-glass,E1006,,S-1-5-21-1111111111-2222222222-3333333333-512,"Emergency domain access, sealed"

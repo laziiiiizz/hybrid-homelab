@@ -1,0 +1,6 @@
+{
+ "note": "Written by hand from the planted proof defects.",
+ "findings": [
+  ["RV-01", "E1001", "high"], ["RV-01", "E1012", "high"], ["RV-01", "E1031", "critical"], ["RV-02", "E1003", "critical"]
+ ]
+}

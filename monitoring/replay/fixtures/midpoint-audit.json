@@ -1,0 +1,45 @@
+{
+ "note": "Synthetic midPoint audit records for the recorded events, for a replay with the real correlator. offset_s counts from the replay start.",
+ "service_account": "S-1-5-21-1000000001-2000000002-3000000003-1302",
+ "records": [
+  {
+   "source_id": "syn-audit-5001",
+   "offset_s": 302,
+   "action": "add",
+   "group": "S-1-5-21-1000000001-2000000002-3000000003-512",
+   "member": "S-1-5-21-1000000001-2000000002-3000000003-1142",
+   "decision_ref": "SYN-DEC-1",
+   "synthetic": true,
+   "note": "an approval exists, but an administrator made the change by hand"
+  },
+  {
+   "source_id": "syn-audit-5002",
+   "offset_s": 362,
+   "action": "add",
+   "group": "S-1-5-21-1000000001-2000000002-3000000003-1201",
+   "member": "S-1-5-21-1000000001-2000000002-3000000003-1107",
+   "decision_ref": "SYN-DEC-2",
+   "synthetic": true,
+   "note": "approves record 5002"
+  },
+  {
+   "source_id": "syn-audit-5003",
+   "offset_s": 422,
+   "action": "add",
+   "group": "S-1-5-32-544",
+   "member": "S-1-5-21-1000000001-2000000002-3000000003-1113",
+   "synthetic": true,
+   "note": "same change as record 5003 with no review decision behind it"
+  },
+  {
+   "source_id": "syn-audit-5004",
+   "offset_s": 482,
+   "action": "remove",
+   "group": "S-1-5-21-1000000001-2000000002-3000000003-1202",
+   "member": "S-1-5-21-1000000001-2000000002-3000000003-1121",
+   "decision_ref": "SYN-DEC-4",
+   "synthetic": true,
+   "note": "approves record 5004"
+  }
+ ]
+}

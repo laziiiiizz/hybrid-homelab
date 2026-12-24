@@ -1,0 +1,52 @@
+# Offline replay Loki (HL-01). Single binary, filesystem storage, ruler on local rule files.
+# auth_enabled gives each rule test its own tenant so tests cannot see each other's lines.
+auth_enabled: true
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9095
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules-tmp
+
+schema_config:
+  configs:
+    - from: "2024-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Keep labels exactly as sent; Loki would otherwise add service_name (HL-02 checks labels).
+  discover_service_name: []
+  discover_log_levels: false
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  allow_structured_metadata: false
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /etc/loki/rules
+  rule_path: /loki/rules-tmp
+  # Loki, Alertmanager and the webhook share one network namespace, like LNX01.
+  alertmanager_url: http://127.0.0.1:9093
+  enable_api: true
+  evaluation_interval: 15s
+  poll_interval: 15s
+
+analytics:
+  reporting_enabled: false

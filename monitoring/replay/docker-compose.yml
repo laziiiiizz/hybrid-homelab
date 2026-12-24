@@ -1,0 +1,65 @@
+# HL-01 offline replay stack. No Azure, no credentials, synthetic data only.
+# Loki, Alertmanager and the webhook share one network namespace, as they would on LNX01.
+# The namespace belongs to a do-nothing "lnx01" container, so restarting Loki (failure
+# simulations) does not cut Alertmanager and the webhook off the network.
+# Ports bind to 127.0.0.1 only. Images are pinned by tag and digest.
+name: hl-replay
+
+services:
+  lnx01:
+    image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+    command: ["sleep", "infinity"]
+    init: true
+    ports:
+      - "127.0.0.1:3100:3100"
+      - "127.0.0.1:9093:9093"
+      - "127.0.0.1:8080:8080"
+
+  loki:
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    network_mode: "service:lnx01"
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki-replay.yml:/etc/loki/loki.yml:ro
+      - ../loki/rules:/etc/loki/rules/replay:ro
+    depends_on: [lnx01]
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    network_mode: "service:lnx01"
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    volumes:
+      - ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on: [lnx01]
+
+  webhook:
+    image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+    network_mode: "service:lnx01"
+    command: ["python", "-I", "/app/receiver.py"]
+    environment:
+      HL_WEBHOOK_HOST: 0.0.0.0  # container namespace only; host port is 127.0.0.1
+      HL_WEBHOOK_PORT: "8080"
+      HL_WEBHOOK_LOG: /data/received.jsonl
+    volumes:
+      - ./webhook/receiver.py:/app/receiver.py:ro
+    tmpfs: [/data]
+    depends_on: [lnx01]
+
+  alloy:
+    image: grafana/alloy:v1.23.0@sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    command:
+      - run
+      - /etc/alloy/replay.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy
+    environment:
+      HL_REPLAY_HOST: dc01
+    volumes:
+      - ../alloy:/etc/alloy:ro
+    ports:
+      - "127.0.0.1:3500:3500"
+      - "127.0.0.1:12345:12345"
+    depends_on: [lnx01]

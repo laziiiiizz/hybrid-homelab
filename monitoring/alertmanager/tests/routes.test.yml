@@ -1,0 +1,33 @@
+# HL-09 routing tests, run with `amtool config routes test` (see hl_replay routes).
+config: ../alertmanager.yml
+tests:
+  - name: correlator verdict goes to the detections receiver
+    labels: {alertname: UnauthorizedAccessChange, verdict: UNAUTHORIZED_ACTOR, severity: critical}
+    receivers: [lab-webhook-detections]
+  - name: service account verdict also goes to detections
+    labels: {alertname: UnauthorizedAccessChange, verdict: UNMATCHED_SERVICE_ACCOUNT}
+    receivers: [lab-webhook-detections]
+  - name: total collection loss goes to collection
+    labels: {alertname: WindowsEventCollectionLost, category: collection, severity: critical, source: windowsevent}
+    receivers: [lab-webhook-collection]
+  - name: per-host silence goes to collection
+    labels: {alertname: WindowsEventHostSilent, category: collection, host: dc01, source: windowsevent}
+    receivers: [lab-webhook-collection]
+  - name: correlator heartbeat goes to collection
+    labels: {alertname: CorrelatorHeartbeatMissing, severity: critical}
+    receivers: [lab-webhook-collection]
+  - name: an existing Prometheus alert falls to the default receiver
+    labels: {alertname: HostDown, severity: critical, job: linux}
+    receivers: [lab-webhook-other]
+  - name: a verdict-looking alert with a different name is not treated as a detection
+    labels: {alertname: UnauthorizedAccessChangeTest, verdict: UNAUTHORIZED_ACTOR}
+    receivers: [lab-webhook-other]
+  - name: disk warning from Prometheus falls to the default receiver
+    labels: {alertname: DiskAlmostFull, severity: warning, job: linux}
+    receivers: [lab-webhook-other]
+  - name: DC service alert from Prometheus falls to the default receiver
+    labels: {alertname: DomainControllerServiceDown, severity: critical, job: windows}
+    receivers: [lab-webhook-other]
+  - name: Alertmanager health alert from Prometheus falls to the default receiver
+    labels: {alertname: AlertmanagerUnreachable, severity: critical, job: alertmanager}
+    receivers: [lab-webhook-other]

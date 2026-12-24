@@ -1,0 +1,58 @@
+# {{ ansible_managed }}
+auth_enabled: false
+
+server:
+  http_listen_address: {{ loki_listen_address }}
+  http_listen_port: 3100
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9095
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /var/lib/loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /var/lib/loki/chunks
+      rules_directory: /var/lib/loki/rules-tmp
+
+schema_config:
+  configs:
+    - from: "2024-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Keep labels exactly as Alloy sends them
+  discover_service_name: []
+  discover_log_levels: false
+  allow_structured_metadata: false
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  retention_period: {{ loki_retention }}
+
+compactor:
+  working_directory: /var/lib/loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /etc/loki/rules
+  rule_path: /var/lib/loki/rules-tmp
+  alertmanager_url: {{ loki_alertmanager_url }}
+  enable_api: true
+  evaluation_interval: 15s
+
+analytics:
+  reporting_enabled: false

@@ -1,0 +1,18 @@
+{
+  "scenario_id": "X06-unparsed-linux-line",
+  "_expect_error": "matches no known pattern",
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "x06",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "kernel: something unrelated"
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": []
+  }
+}

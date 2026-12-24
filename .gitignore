@@ -18,3 +18,9 @@ evidence/raw/
 *.tfplan
 crash.log
 testResults.xml
+__pycache__/
+*.egg-info/
+.venv/
+
+# Test fixture: a backup set with an unlisted file; global ignores often drop notes/
+!labtools/fixtures/dr/sets/set-2026-02-25-unlisted-file/notes/

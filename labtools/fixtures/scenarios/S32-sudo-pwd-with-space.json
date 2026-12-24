@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S32-sudo-pwd-with-space",
+  "title": "sudo denied from a working directory that contains a space",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s32-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sudo: alice : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/alice/My Docs ; USER=root ; COMMAND=/usr/bin/id"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-009",
+        "evidence": [
+          "s32-e1"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}
