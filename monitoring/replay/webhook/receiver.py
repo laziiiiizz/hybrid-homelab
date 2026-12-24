@@ -59,27 +59,29 @@ def make_handler(store: Store) -> type[BaseHTTPRequestHandler]:
             else:
                 self._send(404, {"error": "not found"})
 
+        def _reject(self, code: int, error: str, length: int) -> None:
+            # Read a modest body first; an unread one makes Windows reset the socket
+            remaining = length if 0 < length <= DRAIN_LIMIT else 0
+            while remaining > 0:
+                chunk = self.rfile.read(min(65536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+            self.close_connection = True
+            self._send(code, {"error": error})
+
         def do_POST(self) -> None:
-            parts = self.path.strip("/").split("/")
-            if len(parts) != 2 or parts[0] != "alerts" or parts[1] not in ROUTES:
-                self._send(404, {"error": "unknown route"})
-                return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
-                self._send(400, {"error": "bad length"})
+                self._reject(400, "bad length", 0)
+                return
+            parts = self.path.strip("/").split("/")
+            if len(parts) != 2 or parts[0] != "alerts" or parts[1] not in ROUTES:
+                self._reject(404, "unknown route", length)
                 return
             if length <= 0 or length > MAX_BODY:
-                # Drain a modest overrun so the sender reads the 413 instead of a broken pipe.
-                if length <= DRAIN_LIMIT:
-                    remaining = length
-                    while remaining > 0:
-                        chunk = self.rfile.read(min(65536, remaining))
-                        if not chunk:
-                            break
-                        remaining -= len(chunk)
-                self.close_connection = True
-                self._send(413, {"error": "body size not allowed"})
+                self._reject(413, "body size not allowed", length)
                 return
             raw = self.rfile.read(length)
             try:
