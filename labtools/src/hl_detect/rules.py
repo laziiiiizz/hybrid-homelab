@@ -246,15 +246,30 @@ def new_account_privileged(
     return out
 
 
+# Wrong password or unknown account; lockout, disabled and expired codes are not guesses
+_KERBEROS_GUESS = frozenset({"0x18"})
+_NTLM_GUESS = frozenset({"0xc000006a", "0xc0000064"})
+
+
+def _is_guess(e: NormalizedEvent) -> bool:
+    status = e.detail.get("Status", "").lower()
+    if e.action is Action.KERBEROS_PREAUTH_FAILURE:
+        return status in _KERBEROS_GUESS
+    if e.action is Action.CREDENTIAL_VALIDATION:
+        return status in _NTLM_GUESS
+    return e.action is Action.LOGON_FAILURE
+
+
 def password_guessing(
     evs: Sequence[NormalizedEvent], cfg: DetectionConfig, _: datetime | None
 ) -> list[Alert]:
-    windows: dict[tuple[str, str], deque[NormalizedEvent]] = defaultdict(deque)
+    # Counted per event type: a DC writes 4625 and 4776 for the same bad logon
+    windows: dict[tuple[str, str, int | None], deque[NormalizedEvent]] = defaultdict(deque)
     out = []
     for e in evs:
-        if e.action is not Action.LOGON_FAILURE or e.target is None:
+        if e.target is None or not _is_guess(e):
             continue
-        key = (e.host, _account(e))
+        key = (e.host, _account(e), e.event_id)
         q = windows[key]
         q.append(e)
         while (e.ts - q[0].ts).total_seconds() > cfg.brute_force_window_s:
