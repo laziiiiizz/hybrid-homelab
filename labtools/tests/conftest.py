@@ -1,4 +1,5 @@
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -24,3 +25,20 @@ def _repo_dir() -> Path:
 @pytest.fixture(scope="session")
 def repo() -> Path:
     return _repo_dir()
+
+
+_PRIVILEGE_NOT_HELD = 1314
+
+
+@pytest.fixture
+def symlink() -> Callable[[Path, Path], None]:
+    # Windows refuses symlinks without Developer Mode; only that refusal skips
+    def make(link: Path, target: Path) -> None:
+        try:
+            link.symlink_to(target)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == _PRIVILEGE_NOT_HELD:
+                pytest.skip("Windows needs Developer Mode to create symlinks")
+            raise
+
+    return make

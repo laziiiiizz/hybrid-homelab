@@ -1,5 +1,6 @@
 import json
 import shutil
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -35,14 +36,14 @@ def test_unsafe_paths_rejected(bad: str) -> None:
         safe_rel(bad)
 
 
-def test_symlink_in_set_is_rejected(tmp_path: Path) -> None:
+def test_symlink_in_set_is_rejected(tmp_path: Path, symlink: Callable[[Path, Path], None]) -> None:
     work = tmp_path / "s"
     shutil.copytree(DR / "sets" / "set-2026-03-01", work)
     target = work / "config" / "audit-baseline.txt"
     real = tmp_path / "elsewhere.txt"
     real.write_bytes(target.read_bytes())
     target.unlink()
-    target.symlink_to(real)
+    symlink(target, real)
     assert any("not a regular file" in p for p in verify_set(work).problems)
 
 
