@@ -1,0 +1,121 @@
+{
+  "scenario_id": "S30-guessing-split-hosts",
+  "title": "3 failures on each of two hosts for one account: no single-host burst",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s30-a0",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4625,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 6001
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-0-0",
+        "SubjectUserName": "-",
+        "SubjectDomainName": "-",
+        "SubjectLogonId": "0x0",
+        "TargetUserSid": "S-1-0-0",
+        "TargetUserName": "j.doe",
+        "TargetDomainName": "LAB",
+        "Status": "0xc000006d",
+        "FailureReason": "%%2313",
+        "SubStatus": "0xc000006a",
+        "LogonType": "3",
+        "IpAddress": "192.0.2.10",
+        "IpPort": "0"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s30-a1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4625,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:10.000000Z",
+        "EventRecordID": 6002
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-0-0",
+        "SubjectUserName": "-",
+        "SubjectDomainName": "-",
+        "SubjectLogonId": "0x0",
+        "TargetUserSid": "S-1-0-0",
+        "TargetUserName": "j.doe",
+        "TargetDomainName": "LAB",
+        "Status": "0xc000006d",
+        "FailureReason": "%%2313",
+        "SubStatus": "0xc000006a",
+        "LogonType": "3",
+        "IpAddress": "192.0.2.10",
+        "IpPort": "0"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s30-a2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4625,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:20.000000Z",
+        "EventRecordID": 6003
+      },
+      "EventData": {
+        "SubjectUserSid": "S-1-0-0",
+        "SubjectUserName": "-",
+        "SubjectDomainName": "-",
+        "SubjectLogonId": "0x0",
+        "TargetUserSid": "S-1-0-0",
+        "TargetUserName": "j.doe",
+        "TargetDomainName": "LAB",
+        "Status": "0xc000006d",
+        "FailureReason": "%%2313",
+        "SubStatus": "0xc000006a",
+        "LogonType": "3",
+        "IpAddress": "192.0.2.10",
+        "IpPort": "0"
+      }
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s30-b0",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sshd[3100]: Failed password for j.doe from 203.0.113.9 port 41000 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s30-b1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:10.000000Z",
+      "line": "sshd[3101]: Failed password for j.doe from 203.0.113.9 port 41001 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s30-b2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:20.000000Z",
+      "line": "sshd[3102]: Failed password for j.doe from 203.0.113.9 port 41002 ssh2"
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": [
+      "HL-DET-008"
+    ]
+  }
+}

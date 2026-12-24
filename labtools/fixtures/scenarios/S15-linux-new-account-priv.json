@@ -1,0 +1,41 @@
+{
+  "scenario_id": "S15-linux-new-account-priv",
+  "title": "useradd then usermod sudo within window",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s15-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "useradd[2201]: new user: name=dave, UID=1005, GID=1005, home=/home/dave, shell=/bin/bash, from=/dev/pts/0"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s15-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:02:00.000000Z",
+      "line": "usermod[2202]: add 'dave' to group 'sudo'"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-007",
+        "evidence": [
+          "s15-e1",
+          "s15-e2"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-001",
+        "evidence": [
+          "s15-e2"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}

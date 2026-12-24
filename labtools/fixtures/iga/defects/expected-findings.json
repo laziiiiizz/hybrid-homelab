@@ -1,0 +1,15 @@
+{
+ "note": "Written by hand from the planted defects in tools/make_iga_fixtures.py, not from tool output.",
+ "findings": [
+  ["LC-01", "E1021", "high"], ["LC-01", "E1030", "high"], ["LC-01", "E1031", "high"],
+  ["LC-02", "E1003", "medium"], ["LC-02", "E1003", "medium"], ["LC-02", "E1020", "medium"],
+  ["LC-03", "E1040", "critical"], ["LC-03", "E1040", "high"], ["LC-03", "E1040", "medium"], ["LC-03", "E1041", "high"],
+  ["LC-04", "E1099", "high"], ["LC-04", "tmp.contractor", "high"],
+  ["LC-05", "E1012", "medium"],
+  ["PA-01", "E1011", "medium"], ["PA-01", "E1012", "critical"], ["PA-01", "E1041", "critical"],
+  ["PA-02", "E1002", "critical"], ["PA-02", "E1040", "critical"],
+  ["PA-03", "E1002", "critical"],
+  ["PA-04", "E1010", "critical"], ["PA-04", "svc-legacy", "critical"],
+  ["PA-05", "E1041", "high"]
+ ]
+}

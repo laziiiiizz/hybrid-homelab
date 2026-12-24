@@ -1,0 +1,106 @@
+{
+  "scenario_id": "S27-record-reset",
+  "title": "records 5000-5001 then 10-11 (log recreated): a reset, not a gap",
+  "synthetic": true,
+  "config": {
+    "record_gap_streams": [
+      "dc01.lab.example|windows-security"
+    ]
+  },
+  "events": [
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s27-e1",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4725,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:00.000000Z",
+        "EventRecordID": 5000
+      },
+      "EventData": {
+        "TargetUserName": "j.doe",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1501",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s27-e2",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4725,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:00:10.000000Z",
+        "EventRecordID": 5001
+      },
+      "EventData": {
+        "TargetUserName": "a.lee",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1502",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s27-e3",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4725,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:10:00.000000Z",
+        "EventRecordID": 10
+      },
+      "EventData": {
+        "TargetUserName": "b.kim",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1503",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e"
+      }
+    },
+    {
+      "kind": "windows",
+      "synthetic": true,
+      "fixture_id": "s27-e4",
+      "System": {
+        "Provider": "Microsoft-Windows-Security-Auditing",
+        "EventID": 4725,
+        "Channel": "Security",
+        "Computer": "dc01.lab.example",
+        "TimeCreated": "2026-01-05T14:10:10.000000Z",
+        "EventRecordID": 11
+      },
+      "EventData": {
+        "TargetUserName": "c.ng",
+        "TargetDomainName": "LAB",
+        "TargetSid": "S-1-5-21-1111111111-2222222222-3333333333-1504",
+        "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1104",
+        "SubjectUserName": "lab.admin",
+        "SubjectDomainName": "LAB",
+        "SubjectLogonId": "0x3031e"
+      }
+    }
+  ],
+  "expect": {
+    "alerts": [],
+    "absent_rules": [
+      "HL-DET-010"
+    ]
+  }
+}

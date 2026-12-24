@@ -1,0 +1,59 @@
+{
+  "scenario_id": "S13-linux-priv-group",
+  "title": "usermod/gpasswd adds to sudo and wheel; gpasswd removal",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s13-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "usermod[2101]: add 'alice' to group 'sudo'"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s13-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:01:00.000000Z",
+      "line": "gpasswd[2102]: user bob added by root to group wheel"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s13-e3",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:02:00.000000Z",
+      "line": "gpasswd[2103]: user bob removed by root from group wheel"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s13-e4",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:03:00.000000Z",
+      "line": "usermod[2104]: add 'carol' to group 'video'"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-001",
+        "count": 2,
+        "evidence": [
+          "s13-e1"
+        ]
+      },
+      {
+        "rule_id": "HL-DET-002",
+        "evidence": [
+          "s13-e3"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-003"
+    ]
+  }
+}

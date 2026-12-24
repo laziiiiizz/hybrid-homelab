@@ -1,0 +1,66 @@
+{
+  "synthetic": true,
+  "as_of": "2026-03-01T12:00:00Z",
+  "rpo_hours": 24,
+  "retention_days": 3,
+  "rto_minutes": 120,
+  "mandatory_checks": [
+    "domain controller answers LDAP",
+    "membership check payment-approvers",
+    "membership check Domain Admins",
+    "audit baseline reapplied"
+  ],
+  "required_paths": [
+    "config/audit-baseline.txt",
+    "directory-export/group_members.csv",
+    "directory-export/users.csv",
+    "iac/state-snapshot.json"
+  ],
+  "expected_sets": {
+    "set-2026-03-01": [],
+    "set-2026-02-28": [],
+    "set-2026-02-27-tampered": [
+      "SHA-256 mismatch"
+    ],
+    "set-2026-02-26-missing-file": [
+      "missing or not a regular file"
+    ],
+    "set-2026-02-25-unlisted-file": [
+      "present but not listed"
+    ],
+    "set-2026-02-24-traversal": [
+      "unsafe path"
+    ],
+    "set-2026-02-23-sums-disagree": [
+      "not in SHA256SUMS"
+    ],
+    "set-2026-02-22-empty": [
+      "lists no files"
+    ],
+    "set-2026-02-21-renamed": [
+      "does not match folder"
+    ]
+  },
+  "expected_retention_missing": [
+    "2026-02-27"
+  ],
+  "expected_restores": {
+    "rs-01-accepted": [],
+    "rs-02-rto-exceeded": [
+      "RTO"
+    ],
+    "rs-03-check-failed": [
+      "check failed"
+    ],
+    "rs-04-missing-check": [
+      "mandatory check missing"
+    ],
+    "rs-05-data-differs": [
+      "differs from backup"
+    ],
+    "rs-06-rto-edge": [],
+    "rs-07-no-evidence": [
+      "evidence hash mismatch"
+    ]
+  }
+}

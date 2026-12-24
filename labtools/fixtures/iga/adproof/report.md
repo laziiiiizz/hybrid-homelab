@@ -1,0 +1,1 @@
+# Synthetic ad-proof sample

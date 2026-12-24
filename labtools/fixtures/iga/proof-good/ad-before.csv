@@ -1,0 +1,19 @@
+SamAccountName,EmployeeID,Enabled,DistinguishedName,Manager,MemberOf
+Administrator,,True,"CN=Administrator,OU=Corp,DC=corp,DC=lab",,Administrators;Domain Admins;Enterprise Admins;Schema Admins
+E1000,E1000,True,"CN=E1000,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",,GG-Finance
+E1001,E1001,True,"CN=E1001,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",E1000,GG-Finance;Payments-Initiate
+E1002,E1002,True,"CN=E1002,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",E1000,GG-Finance;Payments-Approve
+E1003,E1003,True,"CN=E1003,OU=Finance,OU=Users,OU=Corp,DC=corp,DC=lab",E1000,GG-Finance;Payments-Approve
+E1010,E1010,True,"CN=E1010,OU=IT,OU=Users,OU=Corp,DC=corp,DC=lab",,GG-IT
+E1011,E1011,True,"CN=E1011,OU=IT,OU=Users,OU=Corp,DC=corp,DC=lab",E1010,GG-IT;Linux-Admins
+E1012,E1012,True,"CN=E1012,OU=IT,OU=Users,OU=Corp,DC=corp,DC=lab",E1010,GG-IT
+E1020,E1020,True,"CN=E1020,OU=HR,OU=Users,OU=Corp,DC=corp,DC=lab",,GG-HR
+E1021,E1021,True,"CN=E1021,OU=HR,OU=Users,OU=Corp,DC=corp,DC=lab",E1020,GG-HR
+E1030,E1030,True,"CN=E1030,OU=Operations,OU=Users,OU=Corp,DC=corp,DC=lab",,GG-Operations
+E1031,E1031,True,"CN=E1031,OU=Operations,OU=Users,OU=Corp,DC=corp,DC=lab",E1030,GG-Operations;Payments-Approve
+E1040,E1040,False,"CN=E1040,OU=Disabled,OU=Corp,DC=corp,DC=lab",E1000,VPN-Users
+E1041,E1041,False,"CN=E1041,OU=Disabled,OU=Corp,DC=corp,DC=lab",E1010,VPN-Users
+E1098,E1098,False,"CN=E1098,OU=Operations,OU=Users,OU=Corp,DC=corp,DC=lab",,
+adm-e1011,,True,"CN=adm-e1011,OU=Corp,DC=corp,DC=lab",,Domain Admins
+svc-midpoint,,True,"CN=svc-midpoint,OU=Servers,OU=Corp,DC=corp,DC=lab",,
+svc-sync,,True,"CN=svc-sync,OU=Servers,OU=Corp,DC=corp,DC=lab",,Account Operators

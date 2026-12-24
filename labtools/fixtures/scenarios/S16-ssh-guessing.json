@@ -1,0 +1,69 @@
+{
+  "scenario_id": "S16-ssh-guessing",
+  "title": "5 sshd failures for an invalid user from one address; one success",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-e0",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sshd[3000]: Failed password for invalid user oracle from 203.0.113.7 port 40000 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:20.000000Z",
+      "line": "sshd[3001]: Failed password for invalid user oracle from 203.0.113.7 port 40001 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:40.000000Z",
+      "line": "sshd[3002]: Failed password for invalid user oracle from 203.0.113.7 port 40002 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-e3",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:01:00.000000Z",
+      "line": "sshd[3003]: Failed password for invalid user oracle from 203.0.113.7 port 40003 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-e4",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:01:20.000000Z",
+      "line": "sshd[3004]: Failed password for invalid user oracle from 203.0.113.7 port 40004 ssh2"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s16-ok",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:03:20.000000Z",
+      "line": "sshd-session[3010]: Accepted publickey for alice from 198.51.100.4 port 50122 ssh2: ED25519 SHA256:c3ludGhldGljLWZpeHR1cmUta2V5LTAwMDE"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-008",
+        "evidence": [
+          "s16-e0",
+          "s16-e4"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-009"
+    ]
+  }
+}

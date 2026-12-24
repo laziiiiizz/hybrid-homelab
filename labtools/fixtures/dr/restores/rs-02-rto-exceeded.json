@@ -1,0 +1,41 @@
+{
+  "restore_id": "rs-02-rto-exceeded",
+  "synthetic": true,
+  "source_set": "set-2026-03-01",
+  "started_at": "2026-03-01T10:00:00Z",
+  "finished_at": "2026-03-01T12:00:01Z",
+  "checks": [
+    {
+      "name": "domain controller answers LDAP",
+      "passed": true,
+      "evidence": {
+        "path": "ldap-probe.txt",
+        "sha256": "e706b021d883ef38a4ecc0fe42cb360d0c414522ffe64c2174334fd1e8cdcdc2"
+      }
+    },
+    {
+      "name": "membership check payment-approvers",
+      "passed": true,
+      "evidence": {
+        "path": "m1.txt",
+        "sha256": "f2e14d27f1fa228cf3a6f64f1e0e792c2b5fcec9c6124ed915246b7a0bd21ed0"
+      }
+    },
+    {
+      "name": "membership check Domain Admins",
+      "passed": true,
+      "evidence": {
+        "path": "m2.txt",
+        "sha256": "ade50344bb7c4c4c5ec2e5093f17586514d29032e50104423fd7ac2bbfb3f28f"
+      }
+    },
+    {
+      "name": "audit baseline reapplied",
+      "passed": true,
+      "evidence": {
+        "path": "auditpol.txt",
+        "sha256": "a9bfba57c3b0fabd18cddcb0d31867bd51bfbf826903bceca339a1c499ed0613"
+      }
+    }
+  ]
+}

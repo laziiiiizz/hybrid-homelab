@@ -1,0 +1,6 @@
+Member,Group,Decision
+E1001,Payments-Initiate,KEEP
+E1002,Payments-Approve,KEEP
+E1003,Payments-Approve,REVOKE
+E1031,Payments-Approve,REVOKE
+E1012,Payments-Approve,REVOKE

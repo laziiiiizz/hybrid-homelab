@@ -1,0 +1,4 @@
+a9bfba57c3b0fabd18cddcb0d31867bd51bfbf826903bceca339a1c499ed0613  config/audit-baseline.txt
+b699b18999bce8147b02571cb612361553115ce0176288b233b2840518c69fb0  directory-export/group_members.csv
+062e4ccbc580c29e7a85fef2c9004c830a0a46c30f69d01b36d1932e85cabad3  directory-export/users.csv
+d96af245eaccacd59cc9e49551f8cc4249538e5f049ad31778789df3ddfc6418  iac/state-snapshot.json

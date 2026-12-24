@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "set_id": "set-2026-02-27-tampered",
+  "source_role": "domain-controller",
+  "created_at": "2026-02-27T02:00:00Z",
+  "synthetic": true,
+  "files": [
+    {
+      "path": "config/audit-baseline.txt",
+      "sha256": "a9bfba57c3b0fabd18cddcb0d31867bd51bfbf826903bceca339a1c499ed0613",
+      "bytes": 35
+    },
+    {
+      "path": "directory-export/group_members.csv",
+      "sha256": "b699b18999bce8147b02571cb612361553115ce0176288b233b2840518c69fb0",
+      "bytes": 44
+    },
+    {
+      "path": "directory-export/users.csv",
+      "sha256": "062e4ccbc580c29e7a85fef2c9004c830a0a46c30f69d01b36d1932e85cabad3",
+      "bytes": 52
+    },
+    {
+      "path": "iac/state-snapshot.json",
+      "sha256": "d96af245eaccacd59cc9e49551f8cc4249538e5f049ad31778789df3ddfc6418",
+      "bytes": 36
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "scenario_id": "S29-shadow-group-twin",
+  "title": "usermod writes group and gshadow lines for one change: one alert",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s29-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "usermod[2401]: add 'erin' to group 'docker'"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s29-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "usermod[2401]: add 'erin' to shadow group 'docker'"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-001",
+        "count": 1,
+        "evidence": [
+          "s29-e1"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "scenario_id": "S33-silence-until-edge",
+  "title": "one heartbeat, evaluated exactly 300 s later",
+  "synthetic": true,
+  "evaluate_until": "2026-01-05T14:05:00.000000Z",
+  "events": [
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s33-h0",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:00:00.000000Z"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-010",
+        "evidence": [
+          "s33-h0"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}

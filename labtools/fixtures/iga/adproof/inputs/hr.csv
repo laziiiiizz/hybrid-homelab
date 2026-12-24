@@ -1,0 +1,14 @@
+EmployeeID,Name,Department,Title,Status,ManagerID
+E1000,Avery Finch,Finance,Finance Manager,Active,
+E1001,Blake Moss,Finance,Accounts Payable Clerk,Active,E1000
+E1002,Casey Lund,Finance,Payments Approver,Active,E1000
+E1003,Dana Ortiz,Finance,Financial Analyst,Active,E1000
+E1010,Emery Hale,IT,IT Manager,Active,
+E1011,Finley Shaw,IT,Systems Administrator,Active,E1010
+E1012,Gray Novak,IT,Helpdesk Technician,Active,E1010
+E1020,Harper Quinn,HR,HR Manager,Active,
+E1021,Indy Park,HR,HR Generalist,Active,E1020
+E1030,Jordan Reyes,Operations,Operations Manager,Active,
+E1031,Kai Brooks,Operations,Operations Coordinator,Active,E1030
+E1040,Lane Ellis,Finance,Accounts Payable Clerk,Terminated,E1000
+E1041,Morgan Pike,IT,Systems Administrator,Terminated,E1010

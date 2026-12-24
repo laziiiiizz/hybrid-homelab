@@ -1,0 +1,37 @@
+{
+  "scenario_id": "S14-sudo-denied",
+  "title": "sudo: 3 incorrect password attempts; user NOT in sudoers",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s14-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "sudo: alice : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id"
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s14-e2",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:30.000000Z",
+      "line": "sudo: mallory : user NOT in sudoers ; TTY=pts/2 ; PWD=/home/mallory ; USER=root ; COMMAND=/bin/bash"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-009",
+        "count": 2,
+        "evidence": [
+          "s14-e2"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-001"
+    ]
+  }
+}

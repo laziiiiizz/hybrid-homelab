@@ -1,0 +1,47 @@
+[project]
+name = "homelab-labtools"
+version = "0.6.0"
+description = "Hybrid Homelab tools: replay harness, evidence, RTO drill, detection, identity and DR validation (synthetic data only)"
+requires-python = ">=3.11"
+dependencies = []
+
+# PyYAML only for the replay harness, which reads Loki and Alertmanager YAML.
+
+[project.optional-dependencies]
+replay = ["PyYAML>=6"]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5", "PyYAML>=6", "types-PyYAML"]
+
+[project.scripts]
+hl-detect = "hl_detect.cli:main"
+hl-identity = "hl_identity.cli:main"
+hl-dr = "hl_dr.cli:main"
+hl-replay = "hl_replay.cli:main"
+hl-evidence = "hl_evidence.cli:main"
+hl-rto = "hl_rto.cli:main"
+hl-iga = "hl_iga.cli:main"
+hl-drill = "hl_drill.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]

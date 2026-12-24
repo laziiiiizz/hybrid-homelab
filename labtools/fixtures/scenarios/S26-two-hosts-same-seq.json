@@ -1,0 +1,40 @@
+{
+  "scenario_id": "S26-two-hosts-same-seq",
+  "title": "two Linux hosts with the same seq: both sudo adds alert",
+  "synthetic": true,
+  "events": [
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s26-e1",
+      "host": "lnx01.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "usermod[2301]: add 'alice' to group 'sudo'",
+      "seq": 10
+    },
+    {
+      "kind": "linux",
+      "synthetic": true,
+      "fixture_id": "s26-e2",
+      "host": "lnx02.lab.example",
+      "ts": "2026-01-05T14:00:00.000000Z",
+      "line": "usermod[2301]: add 'mallory' to group 'sudo'",
+      "seq": 10
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-001",
+        "count": 2,
+        "evidence": [
+          "s26-e2"
+        ]
+      }
+    ],
+    "absent_rules": [
+      "HL-DET-011",
+      "HL-DET-010"
+    ]
+  }
+}

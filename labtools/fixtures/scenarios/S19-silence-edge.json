@@ -1,0 +1,60 @@
+{
+  "scenario_id": "S19-silence-edge",
+  "title": "heartbeats every 60 s, then exactly 300 s of silence",
+  "synthetic": true,
+  "evaluate_until": "2026-01-05T14:08:00.000000Z",
+  "events": [
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s19-h0",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:00:00.000000Z"
+    },
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s19-h1",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:01:00.000000Z"
+    },
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s19-h2",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:02:00.000000Z"
+    },
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s19-h3",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:03:00.000000Z"
+    },
+    {
+      "kind": "heartbeat",
+      "synthetic": true,
+      "fixture_id": "s19-h4",
+      "host": "lnx01.lab.example",
+      "source": "linux-auth",
+      "ts": "2026-01-05T14:08:00.000000Z"
+    }
+  ],
+  "expect": {
+    "alerts": [
+      {
+        "rule_id": "HL-DET-010",
+        "evidence": [
+          "s19-h3",
+          "s19-h4"
+        ]
+      }
+    ],
+    "absent_rules": []
+  }
+}

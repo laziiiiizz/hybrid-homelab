@@ -1,0 +1,9 @@
+{
+  "scenario_id": "X13-empty-events",
+  "_expect_error": "non-empty",
+  "events": [],
+  "expect": {
+    "alerts": [],
+    "absent_rules": []
+  }
+}
