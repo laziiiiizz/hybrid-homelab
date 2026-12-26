@@ -91,6 +91,11 @@ jobs:
         run: ansible-lint --offline ansible/
       - name: Apply twice, second run must change nothing
         run: bash tests/ansible/converge.sh
+      - name: Deliver an alert to a fake mailbox
+        run: |
+          apt-get install -y -qq openssl
+          /opt/ansible/bin/pip install -q aiosmtpd==1.4.6
+          bash tests/ansible/email.sh
 
   terraform:
     runs-on: ubuntu-24.04

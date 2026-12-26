@@ -1,3 +1,10 @@
 # Prometheus is on the same host, so nothing else needs to reach Alertmanager
 alertmanager_listen: "127.0.0.1:9093"
 alertmanager_storage: /var/lib/prometheus/alertmanager
+
+# Off until an address is set; see "Email alerts" in the README
+alertmanager_email_to: ""
+alertmanager_email_from: "{{ alertmanager_email_to }}"
+alertmanager_smtp_host: ""
+alertmanager_smtp_user: "{{ alertmanager_email_from }}"
+alertmanager_smtp_password_file: /etc/prometheus/smtp_password
