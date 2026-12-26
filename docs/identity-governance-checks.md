@@ -48,7 +48,7 @@ decisions `Member, Group, Decision (KEEP|REVOKE)`.
 Proven by tests on seeded random directories (40 people each): the plan converges in one round,
 running it twice changes nothing, a sync that stops after any step and runs again ends in the same
 state, and the result passes every LC and PA check. In MidPoint mode the model leaves payment groups
-alone, and the checks then still report leavers who hold them (IG-REC-003).
+alone, and the checks then still report leavers who hold them.
 
 The finding format of `hl_iga check --json` is unchanged from v0.3.0: a list of
 `{"check", "subject", "severity", "detail"}` objects. Other tools may rely on it.

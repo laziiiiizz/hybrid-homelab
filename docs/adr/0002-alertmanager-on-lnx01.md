@@ -27,7 +27,7 @@ Status: accepted (2026-12-22). Nothing is deployed; the Azure lab is off.
 
 - **Shared failure domain.** If lnx01 stops, Prometheus and Alertmanager stop with it, and HostDown for lnx01 is never sent. This design is not highly available, and nothing here claims it is. An external heartbeat (dead man's switch) would cover this, but it needs an outside receiver and is left for later.
 - `AlertmanagerUnreachable` cannot be delivered while Alertmanager is down. It is visible in the Prometheus UI only.
-- Receivers point at a local webhook (`127.0.0.1:8080`). Delivery to a person needs an external channel and credentials, which need a change approval.
+- Alerts always go to a local webhook (`127.0.0.1:8080`). Email is optional and off by default. The mail provider then sees the alert text, which includes server names and account IDs.
 
 ## Verification
 

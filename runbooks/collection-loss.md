@@ -19,8 +19,11 @@ unauthorized group change on DC01 could go unseen.
 ## Fix
 - If Alloy has stopped, start it. It resumes from its bookmark, so events from the gap are sent late,
   with their original TimeCreated, and the alert resolves on the next rule evaluation.
-- If Alloy restarted while Loki was down, events it had read but not sent can be lost. Compare DC01's own log with
-  Loki for that period: `ad/Export-LabSecurityLog.ps1`, then `hl_evidence collect --dc-log`.
+- If Alloy restarted while Loki was down, it skips the events it had read but not sent. Once Loki is ready, run
+  `ad/Reset-AlloyBookmark.ps1 -Since <time Loki stopped, UTC>` on DC01. Alloy reads its log again from there, and
+  Loki stores events it already has only once. Do it soon: Loki refuses events more than an hour older than the
+  newest it has. Then compare DC01's own log with Loki: `ad/Export-LabSecurityLog.ps1`, then
+  `hl_evidence collect --dc-log`.
 - If the bookmark file is lost, Alloy starts from the newest events: events from the gap are
   then missing from Loki. Record the gap in the drill evidence. Nothing reports it later: Alloy
   drops event types it does not need, so a gap in EventRecordID is normal in Loki. Read the

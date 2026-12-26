@@ -1,6 +1,6 @@
 # Alertmanager on LNX01, next to Loki and the alert receiver (127.0.0.1).
 # Senders: the Loki ruler (collection loss) and the identity lab's correlator (verdicts, see
-# docs/detection-contract.md). No email, chat or ticket receiver is connected.
+# docs/detection-contract.md). Ansible adds email when an address is set.
 global:
   resolve_timeout: 5m
 
