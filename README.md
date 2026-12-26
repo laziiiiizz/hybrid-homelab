@@ -18,7 +18,7 @@ It runs in Azure and is destroyed at the end of each session.
 - **Sets the account rules in code.** `ad/Set-LabAccountPolicy.ps1` sets the domain password and lockout policy (14 characters, history 24, lock after 5 bad tries for 15 minutes) and changes only what differs. `ad/Set-LabAuditPolicy.ps1` turns on failed-Kerberos logging, which Windows Server 2025 leaves off; without it a lockout does not say which machine caused it.
 - **Undoes a deleted account.** `ad/Enable-LabRecycleBin.ps1` turns on the AD Recycle Bin, so a user deleted by mistake comes back with its password and groups, with no backup and no reboot.
 - **Watches the servers.** Prometheus runs on the Linux server and scrapes itself and the domain controller. `ad/Install-WindowsExporter.ps1` installs a pinned windows_exporter on the domain controller, checks its SHA256 first, and opens port 9182 only to the Linux server.
-- **Collects the domain controller's Security log.** `ad/Install-Alloy.ps1` installs a pinned Grafana Alloy that sends selected security events to Loki on the Linux server. Loki alerts when the log goes quiet, and Alertmanager delivers alerts to a receiver on the same server. This part is tested offline with recorded events and has not run on the live lab yet.
+- **Collects the domain controller's Security log.** `ad/Install-Alloy.ps1` installs a pinned Grafana Alloy that sends selected security events to Loki on the Linux server. Loki alerts when the log goes quiet, and Alertmanager delivers alerts to a receiver on the same server. In a live drill on 2026-12-25, all 20 unapproved payment group changes raised an alert, with 95% of alerts within 20.3 seconds, and 21 approved removals raised none ([evidence and limits](docs/evidence/detection-drill-2026-12-25/)).
 
 ## Architecture
 
@@ -54,7 +54,7 @@ end of session    -> terraform destroy (nightly shutdown is the safety net)
 
 CI runs all of these on every push.
 
-- **Terraform.** 19 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that SSH from the admin address is the only way in from the internet, that only the domain controller can reach Loki, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, that the policy and Recycle Bin scripts are the ones in `ad/`, that the domain controller's metrics port is open only to the Linux server, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
+- **Terraform.** 21 `terraform test` checks run against mocked Azure, so they need no account. They check that the domain controller has no public IP, that SSH from the admin address is the only way in from the internet, that only the domain controller can reach Loki, that SSH passwords are off, that the recovery password is only sent as a protected parameter, that the domain controller uses platform patching, that the policy and Recycle Bin scripts are the ones in `ad/`, that the domain controller's metrics port is open only to the Linux server, and that bad input such as a region outside the subscription policy or SSH open to `0.0.0.0/0` is rejected.
 - **Build order.** CI reads the Terraform graph and fails unless the Linux server waits for DNS, DNS waits for the DNS check on the domain controller, and that check waits for promotion and the reboot. That order is what makes one apply enough. It also checks that the account policy, audit policy, exporter and Recycle Bin steps run one after another once DNS answers.
 - **Static checks.** tflint with the Azure rules, and Checkov. The 3 Checkov skips carry their reason in the code: the domain controller is managed through run-command, the Linux server is the one jump host, and one domain controller is the only DNS server.
 - **PowerShell.** Pester tests cover `Install-LabForest.ps1`, `Set-LabDns.ps1`, the directory sync, both policy scripts, the exporter install and the Recycle Bin script, and PSScriptAnalyzer must report nothing.
@@ -83,6 +83,7 @@ Follow the [handoff checklist](https://github.com/laziiiiizz/identity-governance
 - Terraform state stays on the admin's machine and holds the generated passwords. It is git-ignored.
 - One region (`swedencentral`), one domain controller.
 - Alertmanager delivers alerts to a receiver on the Linux server that only records them; no email or chat reaches a person yet.
+- While Loki is down, Alloy on the domain controller holds unsent events in memory. If Alloy or the server restarts before Loki is back, those events can be missing from Loki; the domain controller's own log still has them.
 - There is no system-state backup. The Recycle Bin brings back deleted objects, but not a damaged directory database; restoring that needs a backup and a reboot into Directory Services Restore Mode, which needs console access the lab does not have.
 - Group Policy and Wazuh are not built on Azure yet.
 - There is no link to Entra ID. The lab's subscription comes with a school tenant where this account cannot open Entra or register apps, and Entra Cloud Sync needs a tenant where you are Hybrid Identity Administrator. Azure Arc is skipped because Microsoft does not support it on Azure VMs; its test-only workaround turns off the VM guest agent, which the run-command build depends on.
@@ -138,7 +139,7 @@ docker run --rm -v "${PWD}:/repo:ro" ubuntu:24.04 bash -c `
 | `ansible/` | Inventory, playbooks and roles, including `ad_join` |
 | `monitoring/` | Prometheus config and alert rules with their tests |
 | `labtools/` | [Python tools](labtools/README.md): offline log pipeline replay, detection drill scoring, evidence bundles and the rebuild timer |
-| `docs/` | [Systems engineering](docs/systems-engineering.md): requirements traced to design and tests, and a trade study. [Detection contract](docs/detection-contract.md): what the correlator reads and sends. [Detection requirements](docs/requirements.md): HL-01 to HL-10 with their tests |
+| `docs/` | [Systems engineering](docs/systems-engineering.md): requirements traced to design and tests, and a trade study. [Detection contract](docs/detection-contract.md): what the correlator reads and sends. [Detection requirements](docs/requirements.md): HL-01 to HL-10 with their tests. `evidence/`: the live detection drill |
 | `runbooks/` | Step-by-step fixes for each alert, a locked-out user and a deleted user, and [how to run one live session](runbooks/lab-session.md) |
 | `postmortems/` | What happened in each failure drill on the live lab and what changed because of it |
 | `scripts/` | Session preflight with a cost cap, teardown check, DC01 rebuild drill, ISO download and hash check |

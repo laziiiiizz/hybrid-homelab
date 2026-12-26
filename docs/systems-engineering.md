@@ -41,4 +41,4 @@ Source: [Known limits](../README.md#known-limits) and [What it costs](../README.
 
 ## Not verified
 
-Group Policy, Wazuh, Entra integration, budget email delivery, and system-state backup are not verified in this lab. The Security log pipeline (Alloy, Loki, Alertmanager, alert receiver) is tested offline with recorded events only and has not run on the live servers. [Known limits](../README.md#known-limits)
+Group Policy, Wazuh, Entra integration, budget email delivery, and system-state backup are not verified in this lab. The Security log pipeline ran on the live servers in [one drill](evidence/detection-drill-2026-12-25/); approved additions, a long Loki or Alertmanager outage and the DC01 rebuild were not tested there. [Known limits](../README.md#known-limits)

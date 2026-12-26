@@ -1,6 +1,6 @@
 # Runbook: one live lab session
 
-Rehearsed offline only; not yet run end to end on the live lab. One session costs at most $5.
+Run live on 2026-12-25, except the DC01 rebuild drill. One session costs at most $5.
 The person who owns the subscription is present the whole time, signs in and approves the plan.
 
 ## What it costs
@@ -33,15 +33,14 @@ Go straight to **End** when any of these is true:
 - A password, key or subscription ID shows up in a log or an evidence file.
 
 ## Build (about 60 minutes)
-1. `az login`, then `terraform -chdir=azure plan -var linux_size=Standard_B2als_v2 -out=session.tfplan`.
+1. `az login`, then `terraform -chdir=azure plan -var linux_size=Standard_B2als_v2 '-out=session.tfplan'`.
    Read it: it should only create resources.
-2. `terraform -chdir=azure apply session.tfplan`.
+2. `terraform -chdir=azure apply 'session.tfplan'`.
 3. Join LNX01 to the domain and run `site.yml`, as in the README.
 4. Check the log pipeline: `Get-Service Alloy` on DC01 says Running, and Loki on LNX01 returns events.
 5. Connect midPoint to the domain with the identity lab's
    [handoff checklist](https://github.com/laziiiiizz/identity-governance-lab/blob/main/docs/runbooks/payment-groups.md).
-   Export `sids.csv` on DC01 and check the audit export, as in that lab's README. This export has never run
-   against a live midPoint. If approved changes come out as `UNMATCHED_SERVICE_ACCOUNT`, save the raw export and stop the detection drill.
+   Export `sids.csv` on DC01 and check the audit export, as in that lab's README. If approved changes come out as `UNMATCHED_SERVICE_ACCOUNT`, save the raw export and stop the detection drill.
 
 If the build fails on `AllocationFailed`, use the fallback sizes in the README once. That Linux size has only 1 GiB of memory; note it with the results.
 
@@ -54,9 +53,12 @@ Note the UTC start and end of each drill. Stop a drill that runs past its time a
 | 2. Recovery: stop Alloy on DC01, wait for the alert, start it again | 15 min | The alert fires 5 to 7 minutes after the stop, then resolves, and no event is missing from Loki |
 | 3. DC01 rebuild (`Invoke-LabRebuildDrill.ps1`), only with separate approval | 120 min | All four membership checks pass |
 
+Run drill 3 last. LNX01 keeps running, but the rebuilt domain is new: LNX01 and midPoint have to be connected to it again.
+
 For drill 1, keep `changes.csv` with the columns `change_id,kind,action,group,member`. `kind` is `authorized` or
 `unauthorized`, `action` is `add` or `remove`. Write each row before making the change. Approved changes go through a
-midPoint review; the others are made by hand on DC01. Use different members for the two kinds. The goal is 20 of each;
+midPoint review, which can only remove access, so list them all as `remove` and give those members the role before
+the drill window starts. The others are made by hand on DC01. Use different members for the two kinds. The goal is 20 of each;
 with fewer, publish the smaller number. Keep the correlator running through both drills.
 
 ## Measurements to keep
