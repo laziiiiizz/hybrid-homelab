@@ -21,5 +21,9 @@ loki.write "replay" {
 	endpoint {
 		url       = "http://lnx01:3100/loki/api/v1/push"
 		tenant_id = "replay"
+
+		// Same retries as config.alloy, so the outage test covers them
+		max_backoff_period  = "30s"
+		max_backoff_retries = 0
 	}
 }

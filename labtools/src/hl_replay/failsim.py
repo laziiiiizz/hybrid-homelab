@@ -5,8 +5,10 @@ F2 Alertmanager down while a correlator posts and while a new collection-loss al
    post fails and is lost (the correlator must retry); the ruler re-sends once Alertmanager is back.
 F2b A collection-loss alert clears and starts again while Alertmanager is down. The resolve
    never reaches the webhook and Alertmanager's saved notification log
-   treats the new alert as already sent, so it is re-sent only after repeat_interval (HL-REC-012).
+   treats the new alert as already sent, so it is re-sent only after repeat_interval.
 F3 Loki restarted: stored lines survive (WAL), the ruler resumes, the rest of the stack stays up.
+F4 Loki down for longer than Alloy's default ten retries: Alloy must keep the event and deliver it
+   once Loki is back.
 Each scenario records what happened and how long recovery took; nothing is assumed.
 """
 
@@ -218,7 +220,7 @@ def f2_alertmanager_down(ep: Endpoints, compose: Compose, silence_s: float = 390
 
 
 def f2b_lost_resolve(
-    ep: Endpoints, compose: Compose, silence_s: float = 390, repeat_s: float = 600
+    ep: Endpoints, compose: Compose, silence_s: float = 390, repeat_s: float = 300
 ) -> Result:
     """The alert is delivered, Alertmanager stops, then the alert clears and fires again."""
     _heartbeat_until_clear(ep)
@@ -249,29 +251,36 @@ def f2b_lost_resolve(
     return Result("F2b lost resolve across an Alertmanager restart", ok, obs)
 
 
-def f3_loki_restart(ep: Endpoints, compose: Compose) -> Result:
+def _group_change(ep: Endpoints, rec: int) -> datetime:
     now = datetime.now(UTC)
-    ev = RecordedEvent(
-        offset_s=0, event_id=4728, record_id=8301, data={"TargetSid": "S-1-5-32-544"}
-    )
+    ev = RecordedEvent(offset_s=0, event_id=4728, record_id=rec, data={"TargetSid": "S-1-5-32-544"})
     http.request(
         "POST", f"{ep.alloy}/loki/api/v1/push", body=push_body([ev], now, EXTRA_STREAM_LABELS)
     )
-    time.sleep(5)
-    compose("restart", "loki")
-    http.wait_ready(f"{ep.loki}/ready", timeout=180)
+    return now
+
+
+def _stored(ep: Endpoints, rec: int, sent: datetime) -> bool:
     out = http.request(
         "GET",
         f"{ep.loki}/loki/api/v1/query_range",
         headers={"X-Scope-OrgID": "replay"},
         params={
             "query": '{source="windowsevent", event_id="4728"}',
-            "start": str(int((now.timestamp() - 60) * 1e9)),
+            "start": str(int((sent.timestamp() - 60) * 1e9)),
             "limit": "100",
         },
     )
     lines = [json.loads(v[1]) for s in out["data"]["result"] for v in s["values"]]
-    survived = any(x.get("eventRecordID") == 8301 for x in lines)
+    return any(x.get("eventRecordID") == rec for x in lines)
+
+
+def f3_loki_restart(ep: Endpoints, compose: Compose) -> Result:
+    now = _group_change(ep, 8301)
+    time.sleep(5)
+    compose("restart", "loki")
+    http.wait_ready(f"{ep.loki}/ready", timeout=180)
+    survived = _stored(ep, 8301, now)
     am_ok = wh_ok = True
     try:
         http.request("GET", f"{ep.alertmanager}/-/ready", timeout=3)
@@ -294,6 +303,26 @@ def f3_loki_restart(ep: Endpoints, compose: Compose) -> Result:
     return Result("F3 Loki restart", survived and am_ok and wh_ok and n_rules == 2, obs)
 
 
+def f4_long_loki_outage(
+    ep: Endpoints, compose: Compose, outage_s: float = 480, wait_s: float = 90
+) -> Result:
+    """An event sent while Loki is down still arrives later."""
+    compose("stop", "loki")
+    sent = _group_change(ep, 8701)
+    time.sleep(outage_s)
+    compose("start", "loki")
+    http.wait_ready(f"{ep.loki}/ready", timeout=180)
+    back = time.monotonic()
+    while not (arrived := _stored(ep, 8701, sent)) and time.monotonic() - back < wait_s:
+        time.sleep(2)
+    obs = {
+        "outage_s": outage_s,
+        "event_arrived": arrived,
+        "waited_after_return_s": round(time.monotonic() - back, 1),
+    }
+    return Result("F4 long Loki outage", arrived, obs)
+
+
 def run(ep: Endpoints, compose_file: Path) -> list[Result]:
     compose = Compose(compose_file)
     for url in (f"{ep.loki}/ready", f"{ep.alertmanager}/-/ready", f"{ep.webhook}/healthz"):
@@ -311,4 +340,5 @@ def run(ep: Endpoints, compose_file: Path) -> list[Result]:
         f2_alertmanager_down(ep, compose),
         f2b_lost_resolve(ep, compose),
         f3_loki_restart(ep, compose),
+        f4_long_loki_outage(ep, compose),
     ]
