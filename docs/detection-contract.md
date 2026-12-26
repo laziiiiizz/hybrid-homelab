@@ -1,15 +1,15 @@
 # Detection contract between the Homelab pipeline and the correlator
 
 Status: the correlator is built in the identity governance lab (`evidence_pack/correlator.py` and
-`evidence_pack/detect.py`) and has been run offline against synthetic events. It has not run
-against a live domain controller or a live midPoint export.
+`evidence_pack/detect.py`). It runs offline against synthetic events, and ran against a live domain
+controller and a live midPoint export in the [2026-12-25 drill](evidence/detection-drill-2026-12-25/).
 
 ## 1. What Loki holds
 - Labels: `source="windowsevent"`, `event_id`, `host` (lower-case DC host name). Nothing else.
 - Line: the JSON that `loki.source.windowsevent` emits, minus the rendered message
   (`exclude_event_message = true`). Keys used: `event_id`, `timeCreated`, `eventRecordID`,
-  `computer`, `event_data`. The key names come from the Promtail/Alloy windows target and are
-  UNVERIFIED against a live DC01 line.
+  `computer`, `event_data`. The key names were checked against live DC01
+  lines on 2026-12-25.
 - Timestamp: the event's TimeCreated (`use_incoming_timestamp = true`, plus `stage.timestamp`).
 - Allowed event IDs: 4624, 4625, 4740, 4768, 4771, 4776 (routine traffic that keeps the stream
   alive), 4720, 4722, 4725, 4726 (user lifecycle), 4728, 4729, 4732, 4733, 4756, 4757
@@ -77,4 +77,4 @@ the route and delivery, not detection.
 
 With `--correlator <identity lab checkout>` the replay and the drill run the real correlator on the
 events in Loki and a made-up audit export. That tests detection too, but not the audit export
-itself, which has not run against a live midPoint.
+itself. Only the live drill covers the export, and only for approved removals.

@@ -1,0 +1,2 @@
+peer,measured_at_utc,offset_s,delay_s,samples,error
+10.20.1.10,2026-12-25T18:51:24.240924Z,0.000162,0.000938,5,

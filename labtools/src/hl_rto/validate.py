@@ -16,8 +16,6 @@ ORDER = [
     "drill_start",
     "destroy_plan_checked",
     "destroy_start",
-    "destroy_end",
-    "apply_start",
     "apply_end",
     "sync_start",
     "sync_end",
@@ -103,8 +101,7 @@ def validate(rec: dict[str, Any]) -> Result:
 
     phases: dict[str, float] = {}
     for a, b, label in (
-        ("destroy_start", "destroy_end", "destroy"),
-        ("apply_start", "apply_end", "rebuild"),
+        ("destroy_start", "apply_end", "rebuild"),
         ("sync_start", "sync_end", "sync"),
         ("sync_end", "checks_passed", "checks"),
     ):

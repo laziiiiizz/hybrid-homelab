@@ -137,6 +137,29 @@ def test_miss_false_alert_and_unmatched() -> None:
     assert sc.summary()["acceptance"] is False
 
 
+def test_an_alert_for_another_event_is_not_credited_to_a_change() -> None:
+    rec = _record()
+    change = next(c for c in rec["changes"] if c["kind"] == "unauthorized")
+    other = _alert(change, 30)
+    other["labels"] |= {
+        "event_record_id": "999",
+        "member_sid": change["member_sid"],
+        "target_sid": change["target_sid"],
+    }
+    sc = score(rec, [other, _loss(rec, 330)], 0.0)
+    assert change["change_id"] in sc.misses
+    assert len(sc.unmatched_alerts) == 1
+
+
+def test_an_alert_without_a_record_number_needs_a_unique_pair() -> None:
+    rec = _record()
+    first, second = [c for c in rec["changes"] if c["kind"] == "unauthorized"][:2]
+    second["member_sid"], second["target_sid"] = first["member_sid"], first["target_sid"]
+    sc = score(rec, [_alert(first, 30, by="pair"), _loss(rec, 330)], 0.0)
+    assert {first["change_id"], second["change_id"]} <= set(sc.misses)
+    assert len(sc.unmatched_alerts) == 1
+
+
 def test_resolved_and_duplicate_deliveries() -> None:
     rec = _record()
     c = next(c for c in rec["changes"] if c["kind"] == "unauthorized")

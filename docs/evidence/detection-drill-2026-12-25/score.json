@@ -1,0 +1,25 @@
+{
+ "missed_unauthorized": "0/20",
+ "missed_rate_wilson95": [
+  0.0,
+  0.1611
+ ],
+ "false_alerts_on_authorized": "0/21",
+ "false_alert_rate_wilson95": [
+  0.0,
+  0.1546
+ ],
+ "unmatched_alerts": 0,
+ "latency_clock_corrected": true,
+ "problems": [],
+ "latency_s": {
+  "n": 20,
+  "median": 12.043,
+  "p95": 20.264,
+  "max": 21.543
+ },
+ "p95_under_5_min": true,
+ "collection_loss_alert_s": 304.478424,
+ "collection_loss_in_window": true,
+ "acceptance": true
+}

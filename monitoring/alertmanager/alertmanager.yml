@@ -25,9 +25,8 @@ route:
         - category = "collection"
       group_wait: 10s
       group_interval: 1m
-      # Alertmanager keeps its notification log across restarts. If a resolve is lost in a
-      # restart, the next outage of the same kind is only sent again after this interval.
-      repeat_interval: 10m
+      # After a restart, the next alert can wait this long
+      repeat_interval: 5m
 
     # A silent correlator means approvals are no longer checked.
     - receiver: lab-webhook-collection
@@ -35,9 +34,8 @@ route:
         - alertname = "CorrelatorHeartbeatMissing"
       group_wait: 10s
       group_interval: 1m
-      # Alertmanager keeps its notification log across restarts. If a resolve is lost in a
-      # restart, the next outage of the same kind is only sent again after this interval.
-      repeat_interval: 10m
+      # After a restart, the next alert can wait this long
+      repeat_interval: 5m
 
 inhibit_rules:
   # When every Windows event is missing, the per-host rule repeats the same news.

@@ -4,7 +4,7 @@ BeforeAll {
     # The stub runs in the drill script's scope; a shared hashtable carries the folder mode back
     $script:PlanCapture = @{ Mode = $null }
 
-    # Stand-in for terraform: records calls, answers "show -json" from $PlanDeletes
+    # Fake terraform: records calls and returns a made-up plan
     function terraform {
         $text = $args -join " "
         $TfCalls.Add($text)
@@ -14,11 +14,8 @@ BeforeAll {
             Set-Content -LiteralPath $Matches[1] -Value "plan"
             $PlanCapture.Mode = if ($IsWindows) { "n/a" } else { (Get-Item (Split-Path -Parent $Matches[1])).UnixFileMode }
         }
-        if ($text -match ' show -json .*destroy\.tfplan') {
-            @{ resource_changes = @($PlanDeletes | ForEach-Object { @{ address = $_; change = @{ actions = @("delete") } } }) } | ConvertTo-Json -Depth 5
-        } elseif ($text -match ' show -json .*rebuild\.tfplan') {
-            $creates = if ($null -ne $PlanCreates) { $PlanCreates } else { $PlanDeletes }
-            $rc = @($creates | ForEach-Object { @{ address = $_; change = @{ actions = @("create") } } })
+        if ($text -match ' show -json .*rebuild\.tfplan') {
+            $rc = @($PlanReplaces | ForEach-Object { @{ address = $_; change = @{ actions = @("delete", "create") } } })
             $rc += @{ address = "azurerm_resource_group.lab"; change = @{ actions = @("no-op") } }
             if ($PlanUpdate) { $rc += @{ address = $PlanUpdate; change = @{ actions = @("update") } } }
             @{ resource_changes = $rc } | ConvertTo-Json -Depth 5
@@ -27,6 +24,19 @@ BeforeAll {
         }
     }
     $script:Out = Join-Path ([IO.Path]::GetTempPath()) "rto-test.json"
+    $script:DcParts = @(
+        "azurerm_windows_virtual_machine.dc",
+        "azurerm_virtual_machine_run_command.promote_dc",
+        "time_sleep.dc_reboot",
+        "azurerm_virtual_machine_run_command.dc_dns",
+        "azurerm_virtual_network_dns_servers.lab",
+        "azurerm_virtual_machine_run_command.account_policy",
+        "azurerm_virtual_machine_run_command.audit_policy",
+        "azurerm_virtual_machine_run_command.windows_exporter",
+        "azurerm_virtual_machine_run_command.recycle_bin",
+        "azurerm_virtual_machine_run_command.alloy",
+        "azurerm_dev_test_global_vm_shutdown_schedule.dc"
+    )
     $script:PassAll = { param($Id) @{ Passed = $true; Detail = "ok" } }
 }
 
@@ -48,15 +58,27 @@ Describe "Invoke-LabRebuildDrill input checks" {
     }
 }
 
-Describe "Invoke-LabRebuildDrill when the destroy plan reaches beyond DC01" {
+Describe "Invoke-LabRebuildDrill when the plan reaches beyond DC01" {
     It "stops before any apply" {
         $TfCalls.Clear()
         $script:ApplyExitCode = 0
-        $script:PlanDeletes = @("azurerm_windows_virtual_machine.dc", "azurerm_linux_virtual_machine.linux")
+        $script:PlanReplaces = $DcParts + "azurerm_linux_virtual_machine.linux"
         { & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction {} -MembershipCheck $PassAll } |
             Should -Throw "*azurerm_linux_virtual_machine.linux*"
         @($TfCalls | Where-Object { $_ -match ' apply ' }).Count | Should -Be 0
         (Get-Content $Out -Raw | ConvertFrom-Json).result | Should -Be "FAIL"
+    }
+}
+
+Describe "Invoke-LabRebuildDrill when the plan misses part of DC01" {
+    It "stops before any apply without <_>" -ForEach "azurerm_windows_virtual_machine.dc", "time_sleep.dc_reboot", "azurerm_virtual_network_dns_servers.lab", "azurerm_virtual_machine_run_command.audit_policy" {
+        $TfCalls.Clear()
+        $script:ApplyExitCode = 0
+        $missing = $_
+        $script:PlanReplaces = @($DcParts | Where-Object { $_ -ne $missing })
+        { & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction {} -MembershipCheck $PassAll } |
+            Should -Throw "*$missing*"
+        @($TfCalls | Where-Object { $_ -match ' apply ' }).Count | Should -Be 0
     }
 }
 
@@ -65,26 +87,32 @@ Describe "Invoke-LabRebuildDrill on a clean run" {
         $TfCalls.Clear()
         $script:ApplyExitCode = 0
         $script:PlanUpdate = $null
-        $script:PlanDeletes = @("azurerm_windows_virtual_machine.dc", "azurerm_virtual_machine_run_command.promote_dc")
+        $script:PlanReplaces = $DcParts
         # The sync block runs in the drill script's scope; a shared hashtable carries the flag back
         $script:SyncFlag = @{ Done = $false }
         & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction { $SyncFlag.Done = $true } -MembershipCheck $PassAll -PollSeconds 5
         $script:Rec = Get-Content $Out -Raw | ConvertFrom-Json
     }
-    It "applies the saved destroy plan, then the checked rebuild plan" {
+    It "applies only the plan it checked" {
         $applies = @($TfCalls | Where-Object { $_ -match ' apply ' })
-        $applies.Count | Should -Be 2
-        $applies[0] | Should -BeLike "*destroy.tfplan*"
-        $applies[1] | Should -BeLike "*rebuild.tfplan*"
+        $applies.Count | Should -Be 1
+        $applies[0] | Should -BeLike "*rebuild.tfplan*"
+    }
+    It "replaces DC01 without a targeted destroy, which would take LNX01 too" {
+        $plan = @($TfCalls | Where-Object { $_ -match ' plan ' })
+        $plan.Count | Should -Be 1
+        $plan[0] | Should -Not -Match '-destroy|-target'
+        foreach ($part in $DcParts) {
+            $plan[0] | Should -BeLike "*-replace=$part *"
+        }
     }
     It "leaves no saved plan behind" {
         Get-ChildItem ([IO.Path]::GetTempPath()) -Filter "$($Rec.drill_id)*.tfplan" | Should -BeNullOrEmpty
     }
     It "writes plans only into a private, randomly named folder and removes it" {
         $outs = @($TfCalls | ForEach-Object { if ($_ -match '-out=(\S+)') { $Matches[1] } })
-        $outs.Count | Should -Be 2
+        $outs.Count | Should -Be 1
         $dir = Split-Path -Parent $outs[0]
-        Split-Path -Parent $outs[1] | Should -Be $dir
         $dir.TrimEnd('\', '/') | Should -Not -Be ([IO.Path]::GetTempPath().TrimEnd('\', '/'))
         Split-Path -Leaf $dir | Should -Not -BeLike "*$($Rec.drill_id)*"
         Test-Path -LiteralPath $dir | Should -BeFalse
@@ -99,19 +127,19 @@ Describe "Invoke-LabRebuildDrill on a clean run" {
         $Rec.result | Should -Be "PASS"
     }
     It "records the steps in order" {
-        @($Rec.steps.name) | Should -Be @("drill_start", "destroy_plan_checked", "destroy_start", "destroy_end", "apply_start", "apply_end", "sync_start", "sync_end", "checks_passed")
+        @($Rec.steps.name) | Should -Be @("drill_start", "destroy_plan_checked", "destroy_start", "apply_end", "sync_start", "sync_end", "checks_passed")
     }
 }
 
 Describe "Invoke-LabRebuildDrill when the rebuild would change something else" {
-    It "stops before the rebuild apply" {
+    It "stops before any apply" {
         $TfCalls.Clear()
         $script:ApplyExitCode = 0
-        $script:PlanDeletes = @("azurerm_windows_virtual_machine.dc")
+        $script:PlanReplaces = $DcParts
         $script:PlanUpdate = "azurerm_network_security_group.servers"
         { & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction {} -MembershipCheck $PassAll } |
             Should -Throw "*azurerm_network_security_group.servers*"
-        @($TfCalls | Where-Object { $_ -match ' apply .*rebuild' }).Count | Should -Be 0
+        @($TfCalls | Where-Object { $_ -match ' apply ' }).Count | Should -Be 0
         $script:PlanUpdate = $null
     }
 }
@@ -119,7 +147,7 @@ Describe "Invoke-LabRebuildDrill when the rebuild would change something else" {
 Describe "Invoke-LabRebuildDrill when the rebuild fails" {
     It "stops instead of reporting success" {
         $script:ApplyExitCode = 1
-        $script:PlanDeletes = @("azurerm_windows_virtual_machine.dc")
+        $script:PlanReplaces = $DcParts
         { & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction {} -MembershipCheck $PassAll } | Should -Throw "*terraform apply*"
         (Get-Content $Out -Raw | ConvertFrom-Json).result | Should -Be "FAIL"
     }
@@ -128,7 +156,7 @@ Describe "Invoke-LabRebuildDrill when the rebuild fails" {
 Describe "Invoke-LabRebuildDrill when a check never passes" {
     It "records a timeout, not a pass" {
         $script:ApplyExitCode = 0
-        $script:PlanDeletes = @("azurerm_windows_virtual_machine.dc")
+        $script:PlanReplaces = $DcParts
         $failM2 = { param($Id) @{ Passed = ($Id -ne "M2"); Detail = "M2 missing E1010" } }
         & $DrillScript -Execute -ChangeApproval "CHG-test" -OutFile $Out -SyncAction {} -MembershipCheck $failM2 -TimeoutMinutes 1 -PollSeconds 5 | Out-Null
         $rec = Get-Content $Out -Raw | ConvertFrom-Json

@@ -4,7 +4,7 @@ Status: accepted (2026-12-22). Nothing is deployed; the Azure lab is off.
 
 ## Context
 
-`monitoring/prometheus.yml` had no `alerting` block, so HostDown, DiskAlmostFull and DomainControllerServiceDown fired in Prometheus and reached nobody (finding HL7-F1). The routing config and its tests (`monitoring/alertmanager/`) existed, but nothing deployed Alertmanager.
+`monitoring/prometheus.yml` had no `alerting` block, so HostDown, DiskAlmostFull and DomainControllerServiceDown fired in Prometheus and reached nobody. The routing config and its tests (`monitoring/alertmanager/`) existed, but nothing deployed Alertmanager.
 
 ## Decision
 

@@ -6,8 +6,9 @@
     RTO is measured from the start of the DC01 destroy to the first moment all four membership
     checks pass after the rebuild and the HR sync. Without -Execute it only writes the plan of
     steps and touches nothing. -Execute destroys and rebuilds Azure resources and costs money:
-    it needs a change approval reference (CHG-...), and it stops if the destroy plan would remove
-    anything outside -AllowedDestroy (for example LNX01).
+    it needs a change approval reference (CHG-...), and it stops unless the plan replaces DC01
+    with everything built on it and changes nothing else (for example LNX01).
+    The rebuilt domain is new, so LNX01 has to join it again after the drill.
     The sync and the four checks are passed in as script blocks, because where they run
     (run-command, a jump host) is the operator's decision, not this script's.
 .EXAMPLE
@@ -31,19 +32,6 @@ param(
     [string]$ChangeApproval,
     [ValidateSet("HR", "MidPoint")]
     [string]$PaymentGroupOwner = "HR",
-    [string[]]$AllowedDestroy = @(
-        "azurerm_windows_virtual_machine.dc",
-        "azurerm_virtual_machine_run_command.promote_dc",
-        "time_sleep.dc_reboot",
-        "azurerm_virtual_machine_run_command.dc_dns",
-        "azurerm_virtual_network_dns_servers.lab",
-        "azurerm_virtual_machine_run_command.account_policy",
-        "azurerm_virtual_machine_run_command.audit_policy",
-        "azurerm_virtual_machine_run_command.windows_exporter",
-        "azurerm_virtual_machine_run_command.recycle_bin",
-        "azurerm_virtual_machine_run_command.alloy",
-        "azurerm_dev_test_global_vm_shutdown_schedule.dc"
-    ),
     [scriptblock]$SyncAction,
     [scriptblock]$MembershipCheck,
     [ValidateRange(1, 480)]
@@ -53,6 +41,22 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# DC01 and everything built on it, including the network's DNS setting
+$DcResources = @(
+    "azurerm_windows_virtual_machine.dc",
+    "azurerm_virtual_machine_run_command.promote_dc",
+    "time_sleep.dc_reboot",
+    "azurerm_virtual_machine_run_command.dc_dns",
+    "azurerm_virtual_network_dns_servers.lab",
+    "azurerm_virtual_machine_run_command.account_policy",
+    "azurerm_virtual_machine_run_command.audit_policy",
+    "azurerm_virtual_machine_run_command.windows_exporter",
+    "azurerm_virtual_machine_run_command.recycle_bin",
+    "azurerm_virtual_machine_run_command.alloy",
+    "azurerm_dev_test_global_vm_shutdown_schedule.dc"
+)
+
 $chdir = "-chdir=$AzureDir"
 
 # The four checks: role groups follow the HR feed after a rebuild (C9 identity design).
@@ -74,7 +78,7 @@ $record = [ordered]@{
     timeout_s           = $TimeoutMinutes * 60
     steps               = [System.Collections.Generic.List[object]]::new()
     checks              = [System.Collections.Generic.List[object]]::new()
-    allowed_destroy     = $AllowedDestroy
+    allowed_destroy     = $DcResources
     planned_destroy     = @()
     result              = "NOT_RUN"
 }
@@ -97,9 +101,8 @@ function Invoke-Terraform([string[]]$Arguments) {
 
 if (-not $Execute) {
     $record.planned_steps = @(
-        "terraform plan -destroy -target=azurerm_windows_virtual_machine.dc (stop if it removes anything outside AllowedDestroy)",
-        "terraform apply <saved destroy plan>   # RTO clock starts",
-        "terraform plan + apply <saved plan>    # only re-creates what was destroyed; DC01 promotes itself, DNS, policies",
+        "terraform plan -replace=<DC01 and everything built on it> (stop unless it replaces exactly those)",
+        "terraform apply <saved plan>           # RTO clock starts; DC01 is destroyed, rebuilt, promotes itself, DNS, policies",
         "SyncAction                             # HR sync, e.g. ad/Sync-LabDirectory.ps1 -PaymentGroupOwner $PaymentGroupOwner",
         "MembershipCheck M1..M4 every $PollSeconds s, up to $TimeoutMinutes min   # RTO clock stops when all pass"
     )
@@ -115,8 +118,6 @@ if (-not $SyncAction -or -not $MembershipCheck) {
     throw "-Execute needs -SyncAction and -MembershipCheck; this script does not guess where they run"
 }
 
-$plan = $null
-$rebuild = $null
 $planDir = $null
 try {
     # Plans can hold secrets: a random, owner-only folder, so no other user can read or pre-plant them
@@ -127,28 +128,21 @@ try {
         [IO.Directory]::CreateDirectory($planDir, [IO.UnixFileMode]"UserRead, UserWrite, UserExecute") | Out-Null
     }
     Add-Step "drill_start"
-    $plan = Join-Path $planDir "destroy.tfplan"
-    Invoke-Terraform @("plan", "-destroy", "-target=azurerm_windows_virtual_machine.dc", "-out=$plan", "-no-color", "-input=false") | Out-Null
-    $json = (Invoke-Terraform @("show", "-json", $plan)) -join "`n" | ConvertFrom-Json
-    $doomed = @($json.resource_changes | Where-Object { $_.change.actions -contains "delete" } | ForEach-Object { $_.address })
-    $record.planned_destroy = $doomed
-    if ($doomed.Count -eq 0) { throw "the destroy plan removes nothing; is the lab up?" }
-    $extra = @($doomed | Where-Object { $_ -notin $AllowedDestroy })
-    if ($extra.Count -gt 0) { throw "the destroy plan also removes: $($extra -join ', '); stopping before any change" }
-    Add-Step "destroy_plan_checked" "$($doomed.Count) resources"
+    $rebuild = Join-Path $planDir "rebuild.tfplan"
+    # A targeted destroy would take LNX01 down too; -replace keeps it
+    $replace = $DcResources | ForEach-Object { "-replace=$_" }
+    Invoke-Terraform (@("plan") + $replace + @("-out=$rebuild", "-no-color", "-input=false")) | Out-Null
+    $json = (Invoke-Terraform @("show", "-json", $rebuild)) -join "`n" | ConvertFrom-Json
+    $changes = @($json.resource_changes | Where-Object { ($_.change.actions -join ",") -notin "no-op", "read" })
+    $replaced = @($changes | Where-Object { ($_.change.actions -join ",") -eq "delete,create" } | ForEach-Object { $_.address })
+    $record.planned_destroy = @($changes | Where-Object { $_.change.actions -contains "delete" } | ForEach-Object { $_.address })
+    $bad = @($changes | Where-Object { $_.address -notin $DcResources -or $_.address -notin $replaced } | ForEach-Object { "$($_.address) ($($_.change.actions -join ','))" })
+    if ($bad.Count -gt 0) { throw "the rebuild plan would also change: $($bad -join ', '); stopping before any change" }
+    $kept = @($DcResources | Where-Object { $_ -notin $replaced })
+    if ($kept.Count -gt 0) { throw "the rebuild plan does not replace: $($kept -join ', '); is the lab up? Stopping before any change" }
+    Add-Step "destroy_plan_checked" "$($replaced.Count) resources"
 
     Add-Step "destroy_start"
-    Invoke-Terraform @("apply", "-auto-approve", "-input=false", "-no-color", $plan) | Out-Null
-    Add-Step "destroy_end"
-
-    # The rebuild may only create what the destroy removed; drift elsewhere stops the drill.
-    Add-Step "apply_start"
-    $rebuild = Join-Path $planDir "rebuild.tfplan"
-    Invoke-Terraform @("plan", "-out=$rebuild", "-no-color", "-input=false") | Out-Null
-    $rjson = (Invoke-Terraform @("show", "-json", $rebuild)) -join "`n" | ConvertFrom-Json
-    $changes = @($rjson.resource_changes | Where-Object { -not ($_.change.actions.Count -eq 1 -and $_.change.actions[0] -eq "no-op") })
-    $bad = @($changes | Where-Object { $_.address -notin $doomed -or ($_.change.actions -join ",") -ne "create" } | ForEach-Object { "$($_.address) ($($_.change.actions -join ','))" })
-    if ($bad.Count -gt 0) { throw "the rebuild plan would also change: $($bad -join ', '); stopping" }
     Invoke-Terraform @("apply", "-auto-approve", "-input=false", "-no-color", $rebuild) | Out-Null
     Add-Step "apply_end"
 

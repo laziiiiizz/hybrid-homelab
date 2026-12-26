@@ -12,16 +12,19 @@ python -m hl_replay rule-test monitoring/loki/tests/collection-loss.rules.test.y
 python -m hl_replay routes monitoring/alertmanager/tests/routes.test.yml             # HL-09
 python -m hl_replay replay monitoring/replay/fixtures                                # HL-01, fresh stack only
 python -m hl_replay drill drill-plan.json --out drill-out                            # HL-07 rehearsal, about 7.5 min
-python -m hl_replay failsim monitoring/replay/docker-compose.yml                      # failure simulations, about 35 min
+python -m hl_replay failsim monitoring/replay/docker-compose.yml                      # failure simulations, about 45 min
 docker compose -f monitoring/replay/docker-compose.yml down                          # removes all replay data
 ```
 
 `drill-plan.json` comes from `python -m hl_drill plan --out drill-plan.json`; score the rehearsal with
 `python -m hl_drill score --record drill-out/drill-record.json --deliveries drill-out/received.jsonl --offset-s 0`.
-`failsim` stops and starts containers in this stack only (about 35 minutes). In F2b
+`failsim` stops and starts containers in this stack only (about 45 minutes). In F2b
 Alertmanager is down while a collection alert clears and fires again, so it still counts the new alert
-as already sent. With the collection routes' 10-minute repeat, the alert arrived 147 s after the
-restart; with a 1-hour repeat, nothing arrived within 7 minutes (`tools/diagnose_hlrec012.py`).
+as already sent. With the collection routes' 5-minute repeat, the alert arrived 27 s after the restart. With a
+10-minute repeat it took 147 s, and with a 1-hour repeat nothing arrived within 7 minutes (`tools/diagnose_lost_resolve.py`).
+In F4 Loki is away for 8 minutes. With Alloy's default of ten retries, an event sent during the outage was
+dropped after 391 s; `config.alloy` and `replay.alloy` therefore retry without a limit. An Alloy restart during
+the outage can still lose the events it holds in memory.
 If `up` fails right after `down`, run `up` again.
 
 `hl_replay` is in the `homelab-labtools` Python project (`pip install -e .[replay]`).

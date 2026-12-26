@@ -121,6 +121,14 @@ def test_pipeline_keeps_exactly_three_labels(repo: Path) -> None:
     )
 
 
+@pytest.mark.parametrize("name", ["config.alloy", "replay.alloy"])
+def test_alloy_never_gives_up_on_loki(repo: Path, name: str) -> None:
+    text = (repo / "monitoring/alloy" / name).read_text(encoding="utf-8")
+    endpoint = text.split("loki.write ")[1].split("endpoint {")[1].split("}")[0]
+    assert re.search(r"^\s*max_backoff_retries\s*=\s*0$", endpoint, re.M)
+    assert re.search(r'^\s*max_backoff_period\s*=\s*"30s"$', endpoint, re.M)
+
+
 def test_compose_pins_images_and_binds_localhost(repo: Path) -> None:
     doc = yaml.safe_load(
         (repo / "monitoring/replay/docker-compose.yml").read_text(encoding="utf-8")
@@ -148,14 +156,14 @@ def test_alertmanager_receivers_are_local_and_tested(repo: Path) -> None:
 
 
 def test_collection_routes_repeat_soon_enough(repo: Path) -> None:
-    # HL-REC-012: a resolve lost in an Alertmanager restart hides the next outage until repeat
+    # A new alert needs 5 quiet minutes, so a 5m repeat is due by then
     am = yaml.safe_load(
         (repo / "monitoring/alertmanager/alertmanager.yml").read_text(encoding="utf-8")
     )
     coll = [r for r in am["route"]["routes"] if r["receiver"] == "lab-webhook-collection"]
     assert len(coll) == 2
     for r in coll:
-        assert seconds(r["repeat_interval"]) <= 15 * 60, r
+        assert seconds(r["repeat_interval"]) <= 5 * 60, r
 
 
 def test_real_rules_load_and_every_rule_is_tested(repo: Path) -> None:

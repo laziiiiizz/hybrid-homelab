@@ -1,4 +1,4 @@
-"""HL-REC-012 diagnosis: where does a collection-loss alert raised during an outage stop?
+"""Diagnosis: where does a collection-loss alert raised during an outage stop?
 
 Polls three hops every 10 s from the stop until `after_s` past the restart: the Loki ruler's own
 alert state, Alertmanager's alerts, and the webhook. Needs the replay stack up.

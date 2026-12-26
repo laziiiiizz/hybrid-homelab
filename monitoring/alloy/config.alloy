@@ -23,5 +23,9 @@ hl.security_pipeline "dc" {
 loki.write "lnx01" {
 	endpoint {
 		url = sys.env("HL_LOKI_PUSH_URL")
+
+		// By default Alloy drops events after about 6 minutes of retries
+		max_backoff_period  = "30s"
+		max_backoff_retries = 0
 	}
 }
