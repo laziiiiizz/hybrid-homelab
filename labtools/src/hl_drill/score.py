@@ -110,15 +110,19 @@ def score(
         sc.problems.append("no clock offset: latency is not corrected")
     off = offset_s or 0.0
     by_rec = {str(c["record_id"]): c for c in changes}
-    by_pair = {(c["member_sid"], c["target_sid"]): c for c in changes}
+    by_pair: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for c in changes:
+        by_pair.setdefault((c["member_sid"], c["target_sid"]), []).append(c)
     first: dict[str, datetime] = {}
     for d in sorted(deliveries, key=lambda x: x["received_at"]):
         if d["status"] != "firing" or d["labels"].get("alertname") != DETECTION:
             continue
         lab = d["labels"]
-        c = by_rec.get(lab.get("event_record_id", "")) or by_pair.get(
-            (lab.get("member_sid", ""), lab.get("target_sid", ""))
-        )
+        if "event_record_id" in lab:
+            c = by_rec.get(lab["event_record_id"])
+        else:
+            pair = by_pair.get((lab.get("member_sid", ""), lab.get("target_sid", "")), [])
+            c = pair[0] if len(pair) == 1 else None
         if c is None:
             sc.unmatched_alerts.append(lab)
             continue

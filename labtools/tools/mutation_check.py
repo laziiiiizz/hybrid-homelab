@@ -109,7 +109,7 @@ MUTANTS = [
     (
         "hl_rto/validate.py",
         'times["checks_passed"] - times["destroy_start"]',
-        'times["checks_passed"] - times["apply_start"]',
+        'times["checks_passed"] - times["apply_end"]',
     ),
     ("hl_rto/validate.py", "extra = [a for a in planned if a not in allowed]", "extra = []"),
     ("hl_replay/logqltest.py", 'if seconds(r.get("for", "0s")) != 0:', "if False:"),
@@ -176,6 +176,12 @@ MUTANTS = [
         'first[c["change_id"]] = _t(d["received_at"])',
     ),
     ("hl_drill/score.py", 'if d["status"] != "firing" or', "if"),
+    (
+        "hl_drill/score.py",
+        'if "event_record_id" in lab:',
+        "if by_rec.get(lab.get('event_record_id')):",
+    ),
+    ("hl_drill/score.py", "if len(pair) == 1 else None", "if pair else None"),
     ("hl_drill/score.py", 'and _t(d["received_at"]) >= _t(stop)', ""),
     (
         "hl_drill/score.py",
