@@ -82,8 +82,8 @@ Follow the [handoff checklist](https://github.com/laziiiiizz/identity-governance
 - Azure sometimes has no capacity for a size (`AllocationFailed`). The Intel sizes `Standard_B2ls_v2` and `Standard_B2ts_v2` are allowed as a fallback: `terraform apply -var dc_size=Standard_B2ls_v2 -var linux_size=Standard_B2ts_v2`.
 - Terraform state stays on the admin's machine and holds the generated passwords. It is git-ignored.
 - One region (`swedencentral`), one domain controller.
-- Alertmanager delivers alerts to a receiver on the Linux server that only records them; no email or chat reaches a person yet.
-- While Loki is down, Alloy on the domain controller holds unsent events in memory. If Alloy or the server restarts before Loki is back, those events can be missing from Loki; the domain controller's own log still has them.
+- Alerts go to a receiver on the Linux server that only records them. [Email](#email-alerts) is optional; CI sends one alert to a fake mail server. If the Linux server is down, no alert is sent.
+- While Loki is down, Alloy on the domain controller holds unsent events in memory. If Alloy or the server restarts before Loki is back, it skips those events. `ad/Reset-AlloyBookmark.ps1` makes it read them again from the domain controller's own log. Someone has to run it, and Loki refuses events more than an hour older than the newest it has.
 - There is no system-state backup. The Recycle Bin brings back deleted objects, but not a damaged directory database; restoring that needs a backup and a reboot into Directory Services Restore Mode, which needs console access the lab does not have.
 - Group Policy and Wazuh are not built on Azure yet.
 - There is no link to Entra ID. The lab's subscription comes with a school tenant where this account cannot open Entra or register apps, and Entra Cloud Sync needs a tenant where you are Hybrid Identity Administrator. Azure Arc is skipped because Microsoft does not support it on Azure VMs; its test-only workaround turns off the VM guest agent, which the run-command build depends on.
@@ -109,13 +109,31 @@ terraform output -raw dc_admin_password   # needed for the join below
 terraform destroy                     # end of session
 ```
 
-Join Linux to the domain from a shell on LNX01, after copying the `ansible` folder there:
+Copy the `ansible` and `monitoring` folders side by side to LNX01. In a shell there, join the domain and install everything:
 
 ```bash
 cd ansible
 read -rs AD_JOIN_PASSWORD && export AD_JOIN_PASSWORD
 ansible-playbook -i localhost, -c local -e ad_join_hosts=localhost ad_join.yml
+ansible-playbook -i inventory.ini -c local site.yml
 ```
+
+### Email alerts
+
+Off by default. Use an account that allows SMTP with an app password. Keep the settings outside the repo, for example in `~/email.yml` on LNX01:
+
+```yaml
+alertmanager_email_to: you@example.com
+alertmanager_email_from: lab@example.com
+alertmanager_smtp_host: smtp.example.com:587
+```
+
+```bash
+read -rs HL_SMTP_PASSWORD && export HL_SMTP_PASSWORD
+ansible-playbook -i inventory.ini -c local -e @~/email.yml site.yml
+```
+
+An alert that stays on is mailed again every hour. Running the playbook without the settings turns email off and deletes the saved password.
 
 Tests that need no Azure account:
 
