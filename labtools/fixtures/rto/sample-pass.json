@@ -30,18 +30,6 @@
       "detail": ""
     },
     {
-      "name": "destroy_end",
-      "at": "2026-12-20T02:12:59.728Z",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "apply_start",
-      "at": "2026-12-20T02:12:59.728Z",
-      "ok": true,
-      "detail": ""
-    },
-    {
       "name": "apply_end",
       "at": "2026-12-20T02:12:59.743Z",
       "ok": true,

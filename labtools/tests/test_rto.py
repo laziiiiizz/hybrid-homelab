@@ -22,7 +22,7 @@ def _rec() -> dict[str, Any]:
 def _timed() -> dict[str, Any]:
     """The pass record with realistic minutes between steps."""
     rec = _rec()
-    mins = [0, 1, 2, 9, 10, 41, 42, 45, 52]
+    mins = [0, 1, 2, 41, 42, 45, 52]
     for step, m in zip(rec["steps"], mins, strict=True):
         step["at"] = f"2027-02-03T15:{m:02d}:00.000Z"
     for c in rec["checks"]:
@@ -40,7 +40,7 @@ def test_script_records_validate() -> None:
 def test_rto_is_destroy_start_to_all_checks() -> None:
     r = validate(_timed())
     assert r.ok and r.rto_s == 50 * 60
-    assert r.phases_s == {"destroy": 420.0, "rebuild": 1860.0, "sync": 180.0, "checks": 420.0}
+    assert r.phases_s == {"rebuild": 2340.0, "sync": 180.0, "checks": 420.0}
     assert r.summary().startswith("RTO 50 min 0 s")
 
 
@@ -59,8 +59,8 @@ def _set(path: list[Any], value: Any) -> Callable[[dict[str, Any]], None]:
     [
         (_set(["change_approval"], ""), "approval"),
         (_set(["result"], "FAIL"), "not PASS"),
-        (_set(["steps", 4, "at"], "2027-02-03T15:00:30.000Z"), "earlier"),
-        (_set(["steps", 5, "ok"], False), "did not succeed"),
+        (_set(["steps", 3, "at"], "2027-02-03T15:00:30.000Z"), "earlier"),
+        (_set(["steps", 3, "ok"], False), "did not succeed"),
         (_set(["checks", 1, "passed"], False), "M2 did not pass"),
         (_set(["checks", 2, "first_passed_at"], "2027-02-03T15:44:00.000Z"), "before the sync"),
         (_set(["planned_destroy"], ["azurerm_linux_virtual_machine.linux"]), "outside the allowed"),
